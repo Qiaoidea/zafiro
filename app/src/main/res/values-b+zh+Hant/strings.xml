@@ -855,4 +855,11 @@
     <string name="hook_status_tripped">已熔斷</string>
     <string name="hook_talk_to_agent">刪除、重置或改程式碼，請在對話裡告訴 Agent</string>
     <string name="hook_cleanup_failed">已儲存，但種植檔案未能完全刪除，可能仍會生效。</string>
+    <string name="mcp_gateway_title">JP 閘道</string>
+    <string name="mcp_gateway_toggle">註冊到 JP</string>
+    <string name="mcp_gateway_busy">更新中…</string>
+    <string name="mcp_gateway_on">已註冊 · 僅查詢裝置狀態</string>
+    <string name="mcp_gateway_failed">註冊失敗，請檢查 JP 配對</string>
+    <string name="mcp_gateway_pair">首次配對憑據（註冊後儲存）</string>
+    <string name="mcp_gateway_off">預設關閉 · 需要 JP 配對，僅查詢裝置狀態</string>
 </resources>

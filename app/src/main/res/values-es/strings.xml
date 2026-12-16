@@ -872,4 +872,11 @@
     <string name="hook_status_tripped">Detenido</string>
     <string name="hook_talk_to_agent">Pide al agente en el chat que elimine, restablezca o edite este hook.</string>
     <string name="hook_cleanup_failed">Guardado, pero los archivos plantados no se eliminaron por completo y pueden seguir activos.</string>
+    <string name="mcp_gateway_title">Puerta de enlace JP</string>
+    <string name="mcp_gateway_toggle">Registrar en JP</string>
+    <string name="mcp_gateway_busy">Actualizando…</string>
+    <string name="mcp_gateway_on">Registrado · Solo estado del dispositivo</string>
+    <string name="mcp_gateway_failed">Error de registro. Revise el enlace JP.</string>
+    <string name="mcp_gateway_pair">Credencial de enlace (se guarda al registrar)</string>
+    <string name="mcp_gateway_off">Desactivado por defecto. Requiere enlace JP. Solo estado del dispositivo.</string>
 </resources>

@@ -1,0 +1,117 @@
+package com.niki914.zafiro.repo
+
+import android.os.SystemClock
+import android.util.AtomicFile
+import android.os.Build
+import java.io.File
+import java.net.InetAddress
+import java.net.Proxy
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.Dns
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+
+enum class GatewayState { Off, Connecting, On, Disconnecting, Failed }
+
+internal object McpGatewayRegistrar {
+    private const val HOST = "zafiro.qiaoidea.site"
+    private val state = MutableStateFlow(GatewayState.Off)
+    val status = state.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stop = Channel<Unit>(Channel.CONFLATED)
+
+    fun toggle(enable: Boolean, pairing: String) {
+        val before = state.value
+        if (!enable) {
+            if (state.compareAndSet(GatewayState.On, GatewayState.Disconnecting)) stop.trySend(Unit)
+        } else if (before == GatewayState.Off || before == GatewayState.Failed) {
+            if (state.compareAndSet(before, GatewayState.Connecting)) scope.launch { runSession(pairing.trim()) }
+        }
+    }
+
+    internal fun allows(message: String, status: GatewayState) =
+        status == GatewayState.On && message == "device_status"
+
+    private suspend fun runSession(input: String) {
+        var socket: WebSocket? = null
+        val events = Channel<String>(8)
+        try {
+            val file = AtomicFile(File(XRepo.context().noBackupFilesDir, "jp-pairing"))
+            val profile = input.ifBlank { file.readFully().decodeToString().trim() }
+            val parts = profile.split(':')
+            require(parts.size == 3)
+            val (ip, id, key) = parts
+            val octets = ip.split('.')
+            require(octets.size == 4 && octets.all { (it.toIntOrNull() ?: -1) in 0..255 })
+            require(Regex("[a-z0-9_]{1,24}").matches(id))
+            require(Regex("[A-Za-z0-9_-]{43}").matches(key))
+            // Connect to the paired IP, retaining SNI and platform certificate verification.
+            val address = InetAddress.getByAddress(octets.map { it.toInt().toByte() }.toByteArray())
+            val client = SharedHttp.client.newBuilder().proxy(Proxy.NO_PROXY)
+                .dns(object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> {
+                        require(hostname == HOST)
+                        return listOf(address)
+                    }
+                }).followRedirects(false).pingInterval(12, TimeUnit.SECONDS).build()
+            val request = Request.Builder().url("wss://$HOST/devices/register/$id")
+                .header("Authorization", "Bearer $key").build()
+            socket = client.newWebSocket(request, object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (!events.trySend(text).isSuccess) webSocket.cancel()
+                }
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    events.close()
+                }
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    webSocket.close(code, null)
+                    events.close()
+                }
+            })
+            check(withTimeoutOrNull(18000) { events.receiveCatching().getOrNull() } == "registered")
+            if (input.isNotBlank()) {
+                val output = file.startWrite()
+                try {
+                    output.write(profile.encodeToByteArray())
+                    file.finishWrite(output)
+                } catch (e: Exception) {
+                    file.failWrite(output)
+                    throw e
+                }
+            }
+            state.value = GatewayState.On
+            while (state.value == GatewayState.On) {
+                val message = select<String?> {
+                    stop.onReceive { null }
+                    events.onReceiveCatching { it.getOrNull() }
+                } ?: break
+                if (allows(message, state.value)) {
+                    socket.send(buildJsonObject {
+                        put("model", Build.MODEL)
+                        put("sdk", Build.VERSION.SDK_INT)
+                        put("uptimeMs", SystemClock.elapsedRealtime())
+                    }.toString())
+                }
+            }
+        } catch (_: Exception) {
+            // Never log a URL, pairing credential or server-provided error.
+        } finally {
+            socket?.cancel()
+            stop.tryReceive()
+            state.value = if (state.value == GatewayState.Disconnecting) GatewayState.Off else GatewayState.Failed
+        }
+    }
+}

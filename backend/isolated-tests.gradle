@@ -1,0 +1,8 @@
+allprojects {
+ tasks.withType(Test).configureEach {
+    if(name=='testDebugUnitTest' && project.path==':app') {
+      forkEvery=15
+      maxParallelForks=1
+    }
+ }
+}

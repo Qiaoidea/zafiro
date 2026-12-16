@@ -27,6 +27,7 @@ import com.niki914.uikit.infra.component.SettingsListItem
 import com.niki914.uikit.infra.component.SettingsListPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
 import com.niki914.zafiro.api.McpServiceStatus
+import com.niki914.zafiro.repo.GatewayState
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.helper.honestCopyToClipboard
 import com.niki914.zafiro.app.ui.settings.form.SettingControlledExpandableTextItem
@@ -37,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class McpServiceEditableField {
+    Pairing,
     Port,
     Token,
 }
@@ -74,7 +76,7 @@ fun McpServiceSettingsContent(
                 tokenBringIntoViewRequester.bringIntoView()
             }
 
-            null -> Unit
+            McpServiceEditableField.Pairing, null -> Unit
         }
     }
 
@@ -85,7 +87,7 @@ fun McpServiceSettingsContent(
             when (fieldController.expandedField) {
                 McpServiceEditableField.Port -> portBringIntoViewRequester.bringIntoView()
                 McpServiceEditableField.Token -> tokenBringIntoViewRequester.bringIntoView()
-                null -> Unit
+                McpServiceEditableField.Pairing, null -> Unit
             }
         }
     }
@@ -99,6 +101,46 @@ fun McpServiceSettingsContent(
                 })
             },
     ) {
+        SettingsConnectedGroup(title = stringResource(R.string.mcp_gateway_title)) {
+            item { shape, standalone, _ ->
+                val state = uiState.gateway
+                SettingToggleItem(
+                    title = stringResource(R.string.mcp_gateway_toggle),
+                    description = stringResource(when (state) {
+                        GatewayState.Connecting, GatewayState.Disconnecting -> R.string.mcp_gateway_busy
+                        GatewayState.On -> R.string.mcp_gateway_on
+                        GatewayState.Failed -> R.string.mcp_gateway_failed
+                        GatewayState.Off -> R.string.mcp_gateway_off
+                    }),
+                    checked = state == GatewayState.On || state == GatewayState.Disconnecting,
+                    enabled = state != GatewayState.Connecting && state != GatewayState.Disconnecting,
+                    shape = shape,
+                    isStandaloneCard = standalone,
+                    onCheckedChange = { viewModel.sendIntent(McpServiceSettingsIntent.ToggleGatewayRegistered(it)) },
+                )
+            }
+            item { shape, standalone, _ ->
+                SettingControlledExpandableTextItem(
+                    field = McpServiceEditableField.Pairing,
+                    controller = fieldController,
+                    title = stringResource(R.string.mcp_gateway_pair),
+                    value = uiState.pairing,
+                    shape = shape,
+                    isStandaloneCard = standalone,
+                    onValueChange = { viewModel.sendIntent(McpServiceSettingsIntent.PairingChanged(it)) },
+                    placeholder = stringResource(R.string.mcp_gateway_pair),
+                    description = null,
+                    enabled = uiState.gateway == GatewayState.Off || uiState.gateway == GatewayState.Failed,
+                    minLines = 1,
+                    maxLines = 1,
+                    secretVisible = false,
+                    onToggleSecretVisibility = {},
+                    toggleSecretVisibleContentDescription = stringResource(R.string.mcp_service_token_show),
+                    toggleSecretHiddenContentDescription = stringResource(R.string.mcp_service_token_hide),
+                )
+            }
+        }
+
         SettingsConnectedGroup(title = stringResource(R.string.mcp_service_section_service)) {
             item { shape, isStandalone, _ ->
                 SettingToggleItem(

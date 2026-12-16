@@ -1,0 +1,141 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"html/template"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"time"
+)
+
+var page = template.Must(template.ParseFiles("devices.html"))
+var sessions = map[string]time.Time{}
+var guard sync.Mutex
+var publicIP string
+var loginHash []byte
+
+type row struct {
+	ID     string
+	Online bool
+	Seen   string
+}
+type screen struct {
+	Logged        bool
+	Code, Message string
+	Devices       []row
+}
+
+func randomKey() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func dashboard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("Origin") != "https://zafiro.qiaoidea.site") {
+		http.Error(w, "Forbidden", 403)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2048)
+	var data screen
+	guard.Lock()
+	defer guard.Unlock()
+	for key, expiry := range sessions {
+		if time.Now().After(expiry) {
+			delete(sessions, key)
+		}
+	}
+	cookie, _ := r.Cookie("__Host-zafiro")
+	if cookie != nil {
+		_, data.Logged = sessions[cookie.Value]
+	}
+	if r.Method == "POST" {
+		switch r.PostFormValue("action") {
+		case "login":
+			digest := sha256.Sum256([]byte(r.PostFormValue("password")))
+			if subtle.ConstantTimeCompare(digest[:], loginHash) != 1 {
+				data.Message = "管理口令不正确"
+				w.WriteHeader(401)
+				break
+			}
+			key := randomKey()
+			sessions[key] = time.Now().Add(8 * time.Hour)
+			http.SetCookie(w, &http.Cookie{Name: "__Host-zafiro", Value: key, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: 28800})
+			http.Redirect(w, r, "/devices/", 303)
+			return
+		case "logout":
+			if cookie != nil {
+				delete(sessions, cookie.Value)
+			}
+			http.Redirect(w, r, "/devices/", 303)
+			return
+		case "add", "revoke":
+			if !data.Logged {
+				http.Error(w, "Forbidden", 403)
+				return
+			}
+			id := strings.TrimSpace(r.PostFormValue("id"))
+			if !validID.MatchString(id) {
+				data.Message = "设备 ID 仅支持 1–24 位小写字母、数字或下划线"
+				break
+			}
+			path := "devices/" + id
+			if r.PostFormValue("action") == "add" {
+				f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+				if err != nil {
+					data.Message = "设备已存在或无法创建"
+					break
+				}
+				key := randomKey()
+				hash := sha256.Sum256([]byte(key))
+				_, err = f.Write(hash[:])
+				closeErr := f.Close()
+				if err != nil || closeErr != nil {
+					os.Remove(path)
+					http.Error(w, "Write failed", 500)
+					return
+				}
+				data.Code = publicIP + ":" + id + ":" + key
+			} else {
+				if os.Remove(path) != nil {
+					data.Message = "无法撤销"
+					break
+				}
+				if v, ok := devices.Load(id); ok {
+					v.(*device).ws.Close()
+				}
+				http.Redirect(w, r, "/devices/", 303)
+				return
+			}
+		}
+	}
+	if data.Logged {
+		files, _ := os.ReadDir("devices")
+		for _, f := range files {
+			if !validID.MatchString(f.Name()) {
+				continue
+			}
+			v, ok := devices.Load(f.Name())
+			line := row{ID: f.Name()}
+			if ok {
+				d := v.(*device)
+				line.Online = d.ready.Load()
+				line.Seen = time.Unix(d.seen.Load(), 0).UTC().Format("15:04:05 UTC")
+			}
+			data.Devices = append(data.Devices, line)
+		}
+	}
+	if err := page.Execute(w, data); err != nil {
+		return
+	}
+}

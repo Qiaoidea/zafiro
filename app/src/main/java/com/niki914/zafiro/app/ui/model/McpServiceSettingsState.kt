@@ -9,6 +9,8 @@ import com.niki914.zafiro.api.McpService
 import com.niki914.zafiro.api.McpServiceStatus
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRegistry
 import com.niki914.zafiro.repo.XRepo
+import com.niki914.zafiro.repo.McpGatewayRegistrar
+import com.niki914.zafiro.repo.GatewayState
 import com.niki914.zafiro.service.requireService
 import com.niki914.zafiro.settings.model.RuntimeMcpServiceConfig
 import kotlinx.coroutines.flow.collectLatest
@@ -24,6 +26,8 @@ data class McpServiceToolItemUi(
 )
 
 data class McpServiceSettingsUiState(
+    val pairing: String = "",
+    val gateway: GatewayState = GatewayState.Off,
     val isLoading: Boolean = false,
     val enabled: Boolean = false,
     val status: McpServiceStatus = McpServiceStatus.Stopped,
@@ -40,6 +44,8 @@ data class McpServiceSettingsUiState(
 )
 
 sealed interface McpServiceSettingsIntent {
+    data class PairingChanged(val value: String) : McpServiceSettingsIntent
+    data class ToggleGatewayRegistered(val enabled: Boolean) : McpServiceSettingsIntent
     data object Load : McpServiceSettingsIntent
     data class ToggleServer(val enabled: Boolean) : McpServiceSettingsIntent
     data class PortChanged(val portString: String) : McpServiceSettingsIntent
@@ -95,6 +101,9 @@ class McpServiceSettingsViewModel :
 
     init {
         viewModelScope.launch {
+            McpGatewayRegistrar.status.collectLatest { value -> updateState { copy(gateway = value) } }
+        }
+        viewModelScope.launch {
             hostService.status.collectLatest { liveStatus ->
                 updateState { copy(status = liveStatus) }
             }
@@ -118,6 +127,11 @@ class McpServiceSettingsViewModel :
 
     override suspend fun handleIntent(intent: McpServiceSettingsIntent) {
         when (intent) {
+            is McpServiceSettingsIntent.ToggleGatewayRegistered -> {
+                McpGatewayRegistrar.toggle(intent.enabled, currentState.pairing)
+                updateState { copy(pairing = "") }
+            }
+            is McpServiceSettingsIntent.PairingChanged -> updateState { copy(pairing = intent.value) }
             McpServiceSettingsIntent.Load -> load()
             is McpServiceSettingsIntent.ToggleServer -> toggleServer(intent.enabled)
             is McpServiceSettingsIntent.PortChanged -> updatePort(intent.portString)

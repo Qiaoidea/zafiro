@@ -872,4 +872,11 @@
     <string name="hook_status_tripped">متوقف‌شده</string>
     <string name="hook_talk_to_agent">برای حذف، بازنشانی یا ویرایش این هوک از عامل در گفتگو بخواهید.</string>
     <string name="hook_cleanup_failed">ذخیره شد، اما فایل‌های کاشته‌شده به‌طور کامل حذف نشدند و ممکن است همچنان فعال باشند.</string>
+    <string name="mcp_gateway_title">دروازه JP</string>
+    <string name="mcp_gateway_toggle">ثبت در JP</string>
+    <string name="mcp_gateway_busy">در حال به‌روزرسانی…</string>
+    <string name="mcp_gateway_on">ثبت شد · فقط وضعیت دستگاه</string>
+    <string name="mcp_gateway_failed">ثبت ناموفق بود. اتصال JP را بررسی کنید.</string>
+    <string name="mcp_gateway_pair">کلید جفت‌سازی (ذخیره پس از ثبت)</string>
+    <string name="mcp_gateway_off">پیش‌فرض خاموش است. اتصال JP لازم است. فقط وضعیت دستگاه.</string>
 </resources>

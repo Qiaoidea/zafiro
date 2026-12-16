@@ -1,0 +1,15 @@
+[Unit]
+Description=Zafiro paired device status bridge
+After=network-online.target docker.service
+[Service]
+User=zafirojp
+WorkingDirectory=/opt/zafiro-jp
+ExecStart=/opt/zafiro-jp/bridge
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

@@ -827,4 +827,11 @@
     <string name="hook_status_tripped">Отключён</string>
     <string name="hook_talk_to_agent">Попросите агента в чате удалить, сбросить или изменить этот хук.</string>
     <string name="hook_cleanup_failed">Сохранено, но внедрённые файлы не были полностью удалены и могут продолжать действовать.</string>
+    <string name="mcp_gateway_title">Шлюз JP</string>
+    <string name="mcp_gateway_toggle">Регистрация в JP</string>
+    <string name="mcp_gateway_busy">Обновление…</string>
+    <string name="mcp_gateway_on">Подключено · Только статус устройства</string>
+    <string name="mcp_gateway_failed">Ошибка регистрации. Проверьте соединение JP.</string>
+    <string name="mcp_gateway_pair">Ключ привязки (сохранится при регистрации)</string>
+    <string name="mcp_gateway_off">По умолчанию выключено. Требуется канал JP. Только статус устройства.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.niki914.uikit.button.ZafiroTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -279,6 +280,11 @@ fun ThemeSettingsContent(
         contentBottomPadding = contentBottomPadding,
         contentBeforeSections = {
             if (showExistingBackupHint) {
+                ZafiroTonalButton(
+                    text = stringResource(R.string.mcp_gateway_title),
+                    onClick = { onPush(SettingsDetailPage(ZafiroSettingsGroup.McpService)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 ExistingBackupHint(
                     onImport = { onPush(SettingsDetailPage(ZafiroSettingsGroup.Backup)) },
                 )
