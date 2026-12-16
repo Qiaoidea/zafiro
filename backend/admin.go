@@ -3,8 +3,8 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/base64"
+	"golang.org/x/crypto/bcrypt"
 	"html/template"
 	"net/http"
 	"os"
@@ -18,6 +18,7 @@ var sessions = map[string]time.Time{}
 var guard sync.Mutex
 var publicIP string
 var loginHash []byte
+var loginUser string
 
 type row struct {
 	ID     string
@@ -42,7 +43,7 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("Origin") != "https://zafiro.qiaoidea.site") {
+	if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("Origin") != "https://device.qiaoidea.site") {
 		http.Error(w, "Forbidden", 403)
 		return
 	}
@@ -62,9 +63,9 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		switch r.PostFormValue("action") {
 		case "login":
-			digest := sha256.Sum256([]byte(r.PostFormValue("password")))
-			if subtle.ConstantTimeCompare(digest[:], loginHash) != 1 {
-				data.Message = "管理口令不正确"
+			password := []byte(r.PostFormValue("password"))
+			if bcrypt.CompareHashAndPassword(loginHash, password) != nil || r.PostFormValue("username") != loginUser {
+				data.Message = "用户名或密码不正确"
 				w.WriteHeader(401)
 				break
 			}

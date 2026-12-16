@@ -6,14 +6,14 @@ Android 在首次引导或设置中的 MCP 服务页提供独立 JP 开关。首
 
 - 手机使用配对的 IPv4 直连 443，保留 zafiro.qiaoidea.site 的 TLS 证书验证和 SNI。无需 USB、Tailscale 或手机入站端口。
 - 每个 ID 对应独立随机密钥，服务端保存 SHA-256 摘要。同一个 ID 仅允许一条连接。凭据仅在创建时显示，泄露后应撤销并重新配对。
-- 手机每 12 秒 ping，服务端读超时 40 秒。JP 在 zafiro-devices 工作区部署 streamhttp 服务，手机断开后请求注销。管理员可在 /devices/ 登录、添加设备和撤销配对。刷新查看心跳时间。
+- 手机每 12 秒 ping，服务端读超时 40 秒。JP 在 zafiro-devices 工作区部署 streamhttp 服务，手机断开后请求注销。管理员可在 https://device.qiaoidea.site/devices/ 登录、添加设备和撤销配对。刷新查看心跳时间。
 - 管理和设备连接经 Nginx 转发到 127.0.0.1:18793。MCP 上游仅在 127.0.0.1:18792/mcp/{id}，现有网关只监听 127.0.0.1:8091。网关密钥不发给手机。
 - 通过 /stream?workspaceId=zafiro-devices 建立 MCP 会话。先 tools/list 再按返回名称调用。JP 按首个下划线拆路由，服务名将 ID 中的下划线替换为连字符。
 - 唯一允许的请求为 device_status，返回型号、SDK 和开机毫秒数。没有点击、截图、输入、文件访问和任意命令执行能力。
 
 ## 部署与回滚
 
-在 backend 目录运行 go test -race ./... 和 go vet ./...。用 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bridge . 构建。将 bridge、devices.html 和 nginx.inc 部署到 /opt/zafiro-jp，使用独立无登录用户 zafirojp。该用户需要读取 admin（本机网关密钥）、ip（公网 IPv4）、login.sha256（高熵管理口令的 32 字节原始 SHA-256 摘要），只允许写 devices 子目录。配置和密钥不得提交。安装 zafiro-jp.service，在对应 TLS 虚拟主机内 include /opt/zafiro-jp/nginx.inc，nginx -t 后重载。管理页面仅接受匹配的 Origin，变更域名需同步更新客户端和后台。
+在 backend 目录运行 go test -race ./... 和 go vet ./...。用 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bridge . 构建。将 bridge、devices.html 和 nginx.inc 部署到 /opt/zafiro-jp，使用独立无登录用户 zafirojp。该用户需要读取 admin（本机网关密钥）、ip（公网 IPv4）、login.bcrypt（用 htpasswd -nB -C 12 生成的单行用户名和 bcrypt 摘要），只允许写 devices 子目录。配置和密钥不得提交。安装 zafiro-jp.service，在 zafiro.qiaoidea.site 的 TLS 虚拟主机内 include /opt/zafiro-jp/nginx.inc，将 device.conf 安装到 Nginx conf.d，nginx -t 后重载。管理页面仅接受匹配的 Origin，变更域名需同步更新客户端和后台。
 
 停用前先关闭各手机开关，确认网关对应工作区已注销服务。停止 zafiro-jp，移除专用 include，检查并重载 Nginx。异常退出或网关不可用时需检查残留注册。设备凭据文件保留到管理员撤销。此版不自动恢复失联会话。
 

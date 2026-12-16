@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/gorilla/websocket"
+	"golang.org/x/crypto/bcrypt"
 	"io"
 	"log"
 	"net/http"
@@ -221,8 +222,11 @@ func main() {
 	}()
 	public := http.NewServeMux()
 	public.HandleFunc("GET /devices/register/{id}", connect)
-	loginHash, err = os.ReadFile("login.sha256")
-	if err != nil || len(loginHash) != 32 {
+	credentials, err := os.ReadFile("login.bcrypt")
+	user, hash, ok := strings.Cut(strings.TrimSpace(string(credentials)), ":")
+	loginUser, loginHash = user, []byte(hash)
+	_, hashErr := bcrypt.Cost(loginHash)
+	if err != nil || !ok || user == "" || hashErr != nil {
 		log.Fatal("invalid login configuration")
 	}
 	ip, err := os.ReadFile("ip")

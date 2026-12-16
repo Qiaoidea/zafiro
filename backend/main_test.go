@@ -54,7 +54,7 @@ func (f transportFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 
 // 保护：无登录会话或伪造来源的浏览器不能生成配对密钥。
 func TestManagementRequiresLoginAndSameOrigin(t *testing.T) {
-	for _, origin := range []string{"https://zafiro.qiaoidea.site", "https://invalid.example"} {
+	for _, origin := range []string{"https://device.qiaoidea.site", "https://invalid.example"} {
 		req := httptest.NewRequest("POST", "/devices/", strings.NewReader("action=add&id=probe"))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Origin", origin)

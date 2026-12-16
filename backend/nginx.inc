@@ -1,4 +1,5 @@
-    location ^~ /devices/ {
+    location = /devices/ { return 302 https://device.qiaoidea.site/devices/; }
+    location ^~ /devices/register/ {
         client_max_body_size 4k;
         proxy_pass http://127.0.0.1:18793;
         proxy_http_version 1.1;
