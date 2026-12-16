@@ -1,6 +1,6 @@
 # Zafiro 设备接入指南
 
-手机用户从第 1 步开始。已有授权 MCP 连接的 Agent 可直接看第 3 步。当前只支持查询设备型号、Android API 级别和开机时长。
+手机用户从第 1 步开始。要让 Codex 或其他 Agent 调用手机，请看[Agent 使用指南](https://device.qiaoidea.site/agent-guide)，里面有可直接复制的任务示例。当前只支持查询设备型号、Android API 级别和开机时长。
 
 ## 1. 在后台配对
 

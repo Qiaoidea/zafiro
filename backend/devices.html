@@ -12,7 +12,7 @@ strong{color:#00685b}code{overflow-wrap:anywhere;background:#ebf7f4;display:bloc
 nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#00685b;text-underline-offset:4px}
 </style>
 <header><div><strong>ZAFIRO　/　JP</strong><h1>设备管理</h1></div>{{if .Logged}}<form method="post"><button class="minor" name="action" value="logout">退出登录</button></form>{{end}}</header>
-<nav aria-label="接入文档"><a href="/quickstart" target="_blank" rel="noopener">快速接入指南 ↗</a><a href="/quickstart.md" target="_blank" rel="noopener">Agent 接入文档 · Markdown</a></nav>
+<nav aria-label="接入文档"><a href="/quickstart" target="_blank" rel="noopener">快速接入指南 ↗</a><a href="/quickstart.md" target="_blank" rel="noopener">注册说明 .md</a><a href="/agent-guide" target="_blank" rel="noopener">Agent 使用指南 ↗</a><a href="/agent-guide.md" target="_blank" rel="noopener">Agent 使用指南 .md</a></nav>
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if .Logged}}
 <section><h2>已配对设备 · {{len .Devices}}</h2>
