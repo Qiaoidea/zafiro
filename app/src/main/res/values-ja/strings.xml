@@ -873,8 +873,9 @@
     <string name="mcp_gateway_title">JP ゲートウェイ</string>
     <string name="mcp_gateway_toggle">JP に登録</string>
     <string name="mcp_gateway_busy">更新中…</string>
-    <string name="mcp_gateway_on">登録済み · 端末状態のみ</string>
+    <string name="mcp_gateway_on">登録済み · 状態と識別通知</string>
     <string name="mcp_gateway_failed">登録失敗。JP ペアリング を確認してください</string>
     <string name="mcp_gateway_pair">初回ペアリング情報（登録後に保存）</string>
-    <string name="mcp_gateway_off">初期値はオフ。JP ペアリング必須。端末状態のみ</string>
+    <string name="mcp_gateway_off">初期値はオフ。承認済みエージェントは状態を照会し識別通知を表示できます</string>
+    <string name="mcp_gateway_identify">承認済みのエージェントから JP 端末の識別要求がありました</string>
 </resources>

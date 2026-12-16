@@ -1,85 +1,44 @@
-# 用 JP MCP 查询手机
+# Agent 调用设备 MCP
 
-这份指南适用于 Codex 和其他已获授权的 MCP 客户端。**当前可以实时查询手机型号、Android API 级别和开机时长。** 暂不支持查看屏幕、点击、输入、打开应用或执行命令。
+先向管理员确认目标 ID 和设备已声明的工具。无需管理员密码或配对凭据。以下命令使用 Bash、curl 和 jq，请关闭命令跟踪，避免将密钥写入日志。
 
-## 可以直接发给 Agent 的任务
+## 1. 提交最小权限申请
 
-把 `phone_01` 换成管理页中的设备 ID。下文的设备和数据都是示例。
-
-> 请阅读 https://device.qiaoidea.site/agent-guide.md ，用已授权的 JP MCP 查询设备 phone_01 的实时状态。只访问这台设备，报告查询时间、机型、Android API 级别和开机时长。如果没有对应工具或调用失败，请说明卡在哪一步，不要改用其他设备或把上次结果当作本次结果。
-
-想判断手机是否刚刚重启，可以再问：
-
-> 请重新查询同一台手机，比较两次的 uptimeMs，说明两次查询之间是否有重启迹象。缺少首次读数时，只报告本次开机时长。
-
-## 1. 先确认连接
-
-- **手机端**　在 [设备管理](https://device.qiaoidea.site/devices/) 核对设备 ID。在手机上打开「注册到 JP」，刷新管理页确认在线。首次配对请看[快速接入指南](https://device.qiaoidea.site/quickstart)。
-- **Agent 端**　确认当前客户端已配置 JP MCP。能访问网页不代表能调用 MCP。若已有工具列表，直接进入第 2 步。若没有连接，请管理员在客户端配置下方参数。
-- **授权范围**　管理页密码用于网页登录，配对凭据用于手机注册。两者都不能用作 MCP 访问令牌。请通过客户端的凭据管理功能注入授权，不要在聊天、日志或提交中粘贴密钥。
-
-使用 Streamable HTTP。下面是连接参数示意，具体配置字段取决于客户端：
-
-```text
-连接名称     jp-devices
-工作区       zafiro-devices
-URL          <已授权的 JP 网关基址>/stream?workspaceId=zafiro-devices
-认证         Authorization: Bearer <由运行环境注入>
+```bash
+base=https://device.qiaoidea.site
+request=$(curl -fsS "$base/access" -H 'Content-Type: application/json' \
+  -d '{"agent":"codex","device":"pixel9","purpose":"检查设备是否在线","tools":["device_status"]}')
+id=$(jq -er .id <<<"$request")
+receipt=$(jq -er .receipt <<<"$request")
+echo "$id"
 ```
 
-管理站点不提供公开 MCP 入口。仅在 JP 主机本地运行且已有权限的客户端，可使用网关基址 `http://127.0.0.1:8091`。在自己的电脑上，127.0.0.1 指向自己的电脑。
+向管理员提供申请编号，在[管理页](https://device.qiaoidea.site/devices/#agents)核对后批准。只分享编号，保留当前终端。申请 24 小时后过期。若需让设备显示固定提示，申请时在 tools 中加入 identify_device。终端示例仅支持该工具。
 
-## 2. 找到指定手机
+## 2. 领取令牌
 
-在 MCP 客户端里刷新工具列表，或调用 SDK 的 `list_tools()`。底层请求示例如下。SDK 通常会自动完成 `initialize`、`notifications/initialized` 和会话管理，无需把 JSON 粘贴到聊天框。
-
-```json
-{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
+```bash
+grant=$(curl -fsS -X POST "$base/access/$id/claim" -H "Authorization: Bearer $receipt")
+jq '{state,url,tools,expires}' <<<"$grant"
 ```
 
-以设备 `phone_01` 为例，网关返回的工具全名为 `zafiro-phone-01_device_status_phone_01`。前缀把下划线替换成连字符，末尾保留原 ID。有些客户端还会在最前面加连接名。
+202 表示待审批，稍后重试。403 表示拒绝、过期或撤销。200 只返回一次令牌，请立即保存到 Agent 密钥存储。令牌从批准起有效 24 小时，绑定本次配对和所选工具。将返回的 url 配置为 MCP Streamable HTTP 地址，使用 Bearer 鉴权。
 
-**始终使用列表中实际返回的全名**，同时核对连接和设备 ID。不要按机型猜测设备。没有唯一匹配时，停止调用并请用户确认目标。
+## 3. 验证调用
 
-## 3. 调用并验证结果
-
-在工具面板选择上一步找到的状态工具，参数填空对象 `{}`。设备由工具名指定，无需再传 ID。
-
-```json
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"zafiro-phone-01_device_status_phone_01","arguments":{}}}
-```
-
-成功响应示例：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "result": {
-    "content": [
-      {"type":"text","text":"{\"model\":\"Example Phone\",\"sdk\":36,\"uptimeMs\":7384000}"}
-    ]
-  }
+```bash
+url=$(jq -er .url <<<"$grant")
+token=$(jq -er .token <<<"$grant")
+rpc() {
+  curl -fsS "$url" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' -d "$1"
 }
+rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"codex","version":"1"}}}'
+rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"device_status","arguments":{}}}'
 ```
 
-先检查顶层 `error` 和 `result.isError`。成功时解析 `result.content` 中的文本 JSON。若客户端已解析，直接读取字段。缺失或无效字段应标注未知。
+只调用列表中的工具。device_status 返回型号、Android SDK 和开机毫秒数。identify_device 无参数，返回 identified 表示设备已处理提示请求。检查响应中的 error。401 请检查令牌和目标设备，503 请让设备端检查开关。设备离线后有效授权可在原配对重连时恢复，解绑后必须重新申请。
 
-- `model` 是设备报告的型号。
-- `sdk` 是 Android API 级别，不是 Android 大版本号。
-- `uptimeMs` 是自本次开机起经过的毫秒数，包含休眠时间。它不是联网时长。两次读取同一设备，后一个值更小通常意味着期间重启过。
-
-可以这样回复用户：
-
-> 在 14:32（北京时间）查询到 phone_01 在线。机型为 Example Phone，Android API 级别为 36，已开机 2 小时 3 分 4 秒。
-
-## 4. 遇到问题怎么处理
-
-- **没有 JP 连接**　报告「当前 Agent 尚未接入 JP MCP」，不要把手机判断为离线。
-- **401 或 403**　请管理员检查客户端授权及工作区。不要重试猜测凭据。
-- **列表为空或找不到目标**　确认手机开关、最近心跳和工作区。在设备上线后新建会话，再列举一次。仍无工具时，报告「当前会话未发现目标」。
-- **Unknown tool**　重新发现工具，检查是否复制了完整名称。不要手工截断前缀。
-- **Device offline 或超时**　请用户确认手机网络和开关。只读状态查询可重试一次。重试失败时不要返回缓存状态。
-- **用户要求点击、截图或输入**　明确说明当前 JP 设备服务只开放状态查询，未执行该操作。不要调用其他设备的同名工具。
-
-[返回设备管理](https://device.qiaoidea.site/devices/) · [下载或读取 Markdown](https://device.qiaoidea.site/agent-guide.md)
+[设备注册指南](https://device.qiaoidea.site/quickstart)

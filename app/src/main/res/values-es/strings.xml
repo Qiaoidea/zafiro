@@ -875,8 +875,9 @@
     <string name="mcp_gateway_title">Puerta de enlace JP</string>
     <string name="mcp_gateway_toggle">Registrar en JP</string>
     <string name="mcp_gateway_busy">Actualizando…</string>
-    <string name="mcp_gateway_on">Registrado · Solo estado del dispositivo</string>
+    <string name="mcp_gateway_on">Registrado · Estado e identificación</string>
     <string name="mcp_gateway_failed">Error de registro. Revise el enlace JP.</string>
     <string name="mcp_gateway_pair">Credencial de enlace (se guarda al registrar)</string>
-    <string name="mcp_gateway_off">Desactivado por defecto. Requiere enlace JP. Solo estado del dispositivo.</string>
+    <string name="mcp_gateway_off">Desactivado de forma predeterminada. Los agentes autorizados pueden consultar el estado o mostrar un aviso.</string>
+    <string name="mcp_gateway_identify">Un agente autorizado ha solicitado identificar este dispositivo JP</string>
 </resources>

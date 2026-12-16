@@ -9,6 +9,7 @@ class McpGatewayRegistrarTest {
     @Test fun refusesRequestsOutsideRegisteredSession() {
         GatewayState.entries.filter { it != GatewayState.On }.forEach {
             assertFalse(McpGatewayRegistrar.allows("device_status", it))
+            assertFalse(McpGatewayRegistrar.allows("identify_device", it))
         }
     }
 

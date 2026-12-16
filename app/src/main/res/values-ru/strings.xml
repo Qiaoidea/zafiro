@@ -830,8 +830,9 @@
     <string name="mcp_gateway_title">Шлюз JP</string>
     <string name="mcp_gateway_toggle">Регистрация в JP</string>
     <string name="mcp_gateway_busy">Обновление…</string>
-    <string name="mcp_gateway_on">Подключено · Только статус устройства</string>
+    <string name="mcp_gateway_on">Подключено · Статус и идентификация</string>
     <string name="mcp_gateway_failed">Ошибка регистрации. Проверьте соединение JP.</string>
     <string name="mcp_gateway_pair">Ключ привязки (сохранится при регистрации)</string>
-    <string name="mcp_gateway_off">По умолчанию выключено. Требуется канал JP. Только статус устройства.</string>
+    <string name="mcp_gateway_off">По умолчанию выключено. Одобренные агенты могут запросить статус или показать уведомление.</string>
+    <string name="mcp_gateway_identify">Авторизованный агент запросил идентификацию устройства JP</string>
 </resources>

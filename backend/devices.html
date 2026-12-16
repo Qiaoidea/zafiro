@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="alternate" type="text/markdown" href="/quickstart.md">
-<title>Zafiro · JP 设备管理</title>
+<title>Zafiro · JP 设备与授权</title>
 <style>
-body{background:#f3f6f7;color:#172c34;margin:8vh auto;padding:0 20px;max-width:800px;font:16px/1.6 system-ui}
+body{background:#f3f6f7;color:#172c34;margin:5vh auto;padding:0 20px;max-width:1000px;font:16px/1.6 system-ui}
 header,form,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,article{justify-content:space-between}
 section{background:white;padding:24px;border:1px solid #d8e2e5;border-radius:16px;margin:20px 0}
 h1{letter-spacing:-1px}h2{margin-top:0;font-size:18px}small,p{color:#536870}article{padding:16px 0;border-top:1px solid #e4ebed}
@@ -10,16 +10,37 @@ input,button{font:inherit;padding:10px 14px;border-radius:9px;border:1px solid #
 button{background:#00685b;color:white;cursor:pointer}button.minor{background:transparent;color:#39535a}
 strong{color:#00685b}code{overflow-wrap:anywhere;background:#ebf7f4;display:block;padding:14px}
 nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#00685b;text-underline-offset:4px}
+
+.panel{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.panel h2{margin:0 auto 0 0}
+article{margin-top:14px;overflow-wrap:anywhere}
+article>div{flex:1;min-width:180px}
+.badge{display:inline-block;border-radius:6px;padding:3px 8px;font-size:14px;background:#ecf4f6;color:#365564;margin:5px 4px 0 0}
+.pending{background:#fff0d5;color:#834905}.active,.approved{background:#ddf5ed;color:#00685b}
+button.danger{background:white;color:#9e3535;border-color:#dfbaba}
+p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 </style>
-<header><div><strong>ZAFIRO　/　JP</strong><h1>设备管理</h1></div>{{if .Logged}}<form method="post"><button class="minor" name="action" value="logout">退出登录</button></form>{{end}}</header>
+<header><div><strong>ZAFIRO　/　JP</strong><h1>设备与授权</h1></div>{{if .Logged}}<form method="post"><button class="minor" name="action" value="logout">退出登录</button></form>{{end}}</header>
 <nav aria-label="接入文档"><a href="/quickstart" target="_blank" rel="noopener">快速接入指南 ↗</a><a href="/quickstart.md" target="_blank" rel="noopener">注册说明 .md</a><a href="/agent-guide" target="_blank" rel="noopener">Agent 使用指南 ↗</a><a href="/agent-guide.md" target="_blank" rel="noopener">Agent 使用指南 .md</a></nav>
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if .Logged}}
-<section><h2>已配对设备 · {{len .Devices}}</h2>
-{{range .Devices}}<article><b>{{.ID}}</b>{{if .Online}}<strong>● 在线</strong><small>最近心跳 {{.Seen}}</small>{{else}}<small>离线</small>{{end}}
-<form method="post"><input type="hidden" name="id" value="{{.ID}}"><button class="minor" name="action" value="revoke">撤销配对</button></form></article>
+<section id="providers"><div class="panel"><h2>能力提供方 · {{len .Devices}}</h2><a href="#agents">查看使用方 ↓</a><a href="/devices/">刷新</a></div>
+<p>在线设备可响应请求。离线时展示上次注册的能力，暂停调用。</p>
+{{range .Devices}}<article><div><b>{{.ID}}</b><br>{{range .Tools}}<span class="badge">{{if eq . "device_status"}}设备状态{{else}}识别提示{{end}} · {{.}}</span>{{else}}<small>等待首次注册</small>{{end}}</div>{{if .Online}}<strong>● 在线</strong><small>最近心跳 {{.Seen}}</small>{{else}}<small>离线</small>{{end}}
+<form method="post"><input type="hidden" name="id" value="{{.ID}}"><details><summary>解绑</summary><p>立即断开并使全部授权失效。</p><button class="danger" name="action" value="revoke">确认解绑 {{.ID}}</button></details></form></article>
 {{else}}<p>还没有配对设备。</p>{{end}}
-<p>刷新页面查看最新状态。撤销将断开连接并使旧密钥失效。</p><a href="/devices/">刷新状态</a></section>
+</section>
+<section id="agents"><div class="panel"><h2>能力使用方 · 授权记录 {{len .Grants}}</h2><a href="/devices/#agents">刷新申请</a></div>
+<p>名称由申请者填写。请通过可信渠道核对申请编号、设备和工具，再批准。授权自批准起有效 24 小时。</p>
+{{range .Grants}}{{$phase := .Phase}}
+<article><div><b>{{.Agent}} → {{.Device}}</b> <span class="badge {{$phase}}">{{if eq $phase "pending"}}待审批{{else if eq $phase "approved"}}已批准 · 待领取{{else if eq $phase "active"}}使用中{{else if eq $phase "denied"}}已拒绝{{else if eq $phase "revoked"}}已撤销{{else}}已过期{{end}}</span>
+<p>{{.Purpose}}</p>
+{{range .Tools}}<span class="badge">{{.}}</span>{{end}}<br>
+<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
+<form method="post"><input type="hidden" name="request" value="{{.ID}}">
+{{if eq $phase "pending"}}<button name="action" value="approve">同意</button><button class="minor" name="action" value="deny">拒绝</button>
+{{else if or (eq $phase "approved") (eq $phase "active")}}<button class="danger" name="action" value="withdraw">撤销授权</button>{{end}}</form></article>
+{{else}}<p>暂无申请。让 Agent 按使用指南登记目标设备和所需工具。</p>{{end}}</section>
 <section><h2>添加设备</h2><form method="post"><input name="id" required pattern="[a-z0-9_]{1,24}" aria-label="设备 ID" placeholder="设备 ID，例如 pixel9"><button name="action" value="add">生成配对凭据</button></form>
 {{if .Code}}<p>仅显示一次。请在目标手机的 MCP 服务设置中输入并妥善保管，凭据有效至撤销。</p><code>{{.Code}}</code>{{end}}</section>
 {{else}}<section><h2>管理员登录</h2><form method="post"><input name="username" autocomplete="username" required aria-label="用户名" placeholder="用户名"><input name="password" type="password" autocomplete="current-password" required aria-label="密码" placeholder="密码"><button name="action" value="login">登录</button></form></section>{{end}}</html>

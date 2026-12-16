@@ -875,8 +875,9 @@
     <string name="mcp_gateway_title">دروازه JP</string>
     <string name="mcp_gateway_toggle">ثبت در JP</string>
     <string name="mcp_gateway_busy">در حال به‌روزرسانی…</string>
-    <string name="mcp_gateway_on">ثبت شد · فقط وضعیت دستگاه</string>
+    <string name="mcp_gateway_on">ثبت شد · وضعیت و شناسایی</string>
     <string name="mcp_gateway_failed">ثبت ناموفق بود. اتصال JP را بررسی کنید.</string>
     <string name="mcp_gateway_pair">کلید جفت‌سازی (ذخیره پس از ثبت)</string>
-    <string name="mcp_gateway_off">پیش‌فرض خاموش است. اتصال JP لازم است. فقط وضعیت دستگاه.</string>
+    <string name="mcp_gateway_off">پیش‌فرض خاموش است. عامل مجاز می‌تواند وضعیت را بخواند یا پیام شناسایی نشان دهد.</string>
+    <string name="mcp_gateway_identify">درخواست شناسایی دستگاه JP از سوی عامل مجاز</string>
 </resources>

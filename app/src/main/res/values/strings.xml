@@ -873,8 +873,9 @@
     <string name="mcp_gateway_title">JP 网关</string>
     <string name="mcp_gateway_toggle">注册到 JP</string>
     <string name="mcp_gateway_busy">正在连接或断开…</string>
-    <string name="mcp_gateway_on">已注册 · 仅查询设备状态</string>
+    <string name="mcp_gateway_on">已注册 · 状态查询和识别提示</string>
     <string name="mcp_gateway_failed">注册失败，请检查 JP 网络和配对</string>
     <string name="mcp_gateway_pair">首次配对凭据（注册成功后保存）</string>
-    <string name="mcp_gateway_off">默认关闭 · 需连接 JP 配对，仅允许查询设备状态</string>
+    <string name="mcp_gateway_off">默认关闭 · 允许获批的 Agent 查询状态或显示识别提示</string>
+    <string name="mcp_gateway_identify">JP 设备识别 · 这是获授权 Agent 请求识别的设备</string>
 </resources>

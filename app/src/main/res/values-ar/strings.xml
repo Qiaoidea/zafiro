@@ -883,8 +883,9 @@
     <string name="mcp_gateway_title">بوابة JP</string>
     <string name="mcp_gateway_toggle">التسجيل في JP</string>
     <string name="mcp_gateway_busy">جار التحديث…</string>
-    <string name="mcp_gateway_on">مسجل · حالة الجهاز فقط</string>
+    <string name="mcp_gateway_on">مسجل · الحالة والتعريف</string>
     <string name="mcp_gateway_failed">فشل التسجيل. تحقق من اتصال JP.</string>
     <string name="mcp_gateway_pair">بيانات الاقتران (تحفظ عند التسجيل)</string>
-    <string name="mcp_gateway_off">معطل افتراضيًا. يلزم اتصال JP. حالة الجهاز فقط.</string>
+    <string name="mcp_gateway_off">معطل افتراضيًا. يسمح للوكلاء المعتمدين بعرض الحالة أو رسالة تعريف.</string>
+    <string name="mcp_gateway_identify">طلب وكيل معتمد تحديد جهاز JP هذا</string>
 </resources>

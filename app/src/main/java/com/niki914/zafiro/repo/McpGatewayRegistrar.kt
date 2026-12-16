@@ -1,6 +1,9 @@
 package com.niki914.zafiro.repo
 
 import android.os.SystemClock
+import android.widget.Toast
+import com.niki914.zafiro.app.R
+import kotlinx.coroutines.withContext
 import android.util.AtomicFile
 import android.os.Build
 import java.io.File
@@ -43,7 +46,7 @@ internal object McpGatewayRegistrar {
     }
 
     internal fun allows(message: String, status: GatewayState) =
-        status == GatewayState.On && message == "device_status"
+        status == GatewayState.On && (message == "device_status" || message == "identify_device")
 
     private suspend fun runSession(input: String) {
         var socket: WebSocket? = null
@@ -68,6 +71,7 @@ internal object McpGatewayRegistrar {
                     }
                 }).followRedirects(false).pingInterval(12, TimeUnit.SECONDS).build()
             val request = Request.Builder().url("wss://$HOST/devices/register/$id")
+                .header("X-Zafiro-Tools", "device_status,identify_device")
                 .header("Authorization", "Bearer $key").build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -99,6 +103,15 @@ internal object McpGatewayRegistrar {
                     events.onReceiveCatching { it.getOrNull() }
                 } ?: break
                 if (allows(message, state.value)) {
+                    if (message == "identify_device") {
+                        withContext(Dispatchers.Main) {
+                            if (state.value == GatewayState.On) {
+                                Toast.makeText(XRepo.context(), R.string.mcp_gateway_identify, Toast.LENGTH_LONG).show()
+                                socket.send("""{"identified":true}""")
+                            }
+                        }
+                        continue
+                    }
                     socket.send(buildJsonObject {
                         put("model", Build.MODEL)
                         put("sdk", Build.VERSION.SDK_INT)

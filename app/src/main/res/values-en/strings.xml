@@ -875,8 +875,9 @@
     <string name="mcp_gateway_title">JP gateway</string>
     <string name="mcp_gateway_toggle">Register with JP</string>
     <string name="mcp_gateway_busy">Updating…</string>
-    <string name="mcp_gateway_on">Registered · Device status only</string>
+    <string name="mcp_gateway_on">Registered · Status and identification</string>
     <string name="mcp_gateway_failed">Registration failed. Check JP connectivity and pairing.</string>
     <string name="mcp_gateway_pair">Pairing credential (saved on registration)</string>
-    <string name="mcp_gateway_off">Off by default. Requires JP pairing. Device status only.</string>
+    <string name="mcp_gateway_off">Off by default. Approved agents can read status or show an identification message.</string>
+    <string name="mcp_gateway_identify">JP device identification requested by an authorized agent</string>
 </resources>

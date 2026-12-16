@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -21,11 +22,13 @@ var loginHash []byte
 var loginUser string
 
 type row struct {
+	Tools  []string
 	ID     string
 	Online bool
 	Seen   string
 }
 type screen struct {
+	Grants        []grant
 	Logged        bool
 	Code, Message string
 	Devices       []row
@@ -80,6 +83,17 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 			}
 			http.Redirect(w, r, "/devices/", 303)
 			return
+		case "approve", "deny", "withdraw":
+			if !data.Logged {
+				http.Error(w, "Forbidden", 403)
+				return
+			}
+			if err := decide(r.PostFormValue("request"), r.PostFormValue("action")); err != nil {
+				http.Error(w, "申请已变化，请刷新后重试", 409)
+				return
+			}
+			http.Redirect(w, r, "/devices/#agents", 303)
+			return
 		case "add", "revoke":
 			if !data.Logged {
 				http.Error(w, "Forbidden", 403)
@@ -121,16 +135,21 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if data.Logged {
+		for _, g := range grants {
+			data.Grants = append(data.Grants, g)
+		}
+		sort.Slice(data.Grants, func(i, j int) bool { return data.Grants[i].Created > data.Grants[j].Created })
 		files, _ := os.ReadDir("devices")
 		for _, f := range files {
 			if !validID.MatchString(f.Name()) {
 				continue
 			}
 			v, ok := devices.Load(f.Name())
-			line := row{ID: f.Name()}
+			line := row{ID: f.Name(), Tools: available(f.Name())}
 			if ok {
 				d := v.(*device)
 				line.Online = d.ready.Load()
+
 				line.Seen = time.Unix(d.seen.Load(), 0).UTC().Format("15:04:05 UTC")
 			}
 			data.Devices = append(data.Devices, line)
