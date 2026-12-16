@@ -1,4 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="alternate" type="text/markdown" href="/quickstart.md">
 <title>Zafiro · JP 设备管理</title>
 <style>
 body{background:#f3f6f7;color:#172c34;margin:8vh auto;padding:0 20px;max-width:800px;font:16px/1.6 system-ui}
@@ -8,8 +9,10 @@ h1{letter-spacing:-1px}h2{margin-top:0;font-size:18px}small,p{color:#536870}arti
 input,button{font:inherit;padding:10px 14px;border-radius:9px;border:1px solid #cad7da}input{flex:1;min-width:0}
 button{background:#00685b;color:white;cursor:pointer}button.minor{background:transparent;color:#39535a}
 strong{color:#00685b}code{overflow-wrap:anywhere;background:#ebf7f4;display:block;padding:14px}
+nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#00685b;text-underline-offset:4px}
 </style>
 <header><div><strong>ZAFIRO　/　JP</strong><h1>设备管理</h1></div>{{if .Logged}}<form method="post"><button class="minor" name="action" value="logout">退出登录</button></form>{{end}}</header>
+<nav aria-label="接入文档"><a href="/quickstart" target="_blank" rel="noopener">快速接入指南 ↗</a><a href="/quickstart.md" target="_blank" rel="noopener">Agent 接入文档 · Markdown</a></nav>
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if .Logged}}
 <section><h2>已配对设备 · {{len .Devices}}</h2>

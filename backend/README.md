@@ -20,3 +20,11 @@ Android 在首次引导或设置中的 MCP 服务页提供独立 JP 开关。首
 ## 验证
 
 Android 运行 :app:assembleDebug 和 :app:testDebugUnitTest。若同一 JVM 出现其他测试残留，使用 --init-script backend/isolated-tests.gradle 每 15 个类重启测试进程。已在 Pixel 9 和一个模拟客户端并发验证，分别读取实时状态，撤销模拟客户端后重连返回 401，Pixel 保持在线。关闭 Pixel 开关后确认离线。
+
+## 快速接入指南
+
+公开文档的唯一内容源为 [quickstart.md](quickstart.md)。在 backend 目录执行以下命令，将生成的 HTML 和原始 Markdown 一起部署到 /usr/share/nginx/zafiro-docs/。仅文档更新无需重启后端。公开文件不得包含真实设备信息、地址凭据或密钥。
+
+```sh
+pandoc --from=gfm --to=html5 --template=guide.template --syntax-highlighting=none quickstart.md -o /tmp/quickstart.html
+```

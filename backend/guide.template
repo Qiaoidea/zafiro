@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zafiro · 快速接入</title>
+<link rel="alternate" type="text/markdown" href="/quickstart.md">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:28px 18px 60px;max-width:850px;font:16px/1.8 system-ui;color:#172c34;background:#f3f6f7}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}a{color:#00685b;text-underline-offset:4px}
+main{background:white;padding:clamp(16px,5vw,44px);border:1px solid #d8e2e5;border-radius:16px;margin-top:20px;overflow-wrap:anywhere}
+h1{margin:0;line-height:1.3;font-size:clamp(24px,5vw,34px)}h2{font-size:21px;margin-top:32px;padding-top:20px;border-top:1px solid #d8e2e5}
+li{margin-bottom:10px}ol,ul{padding-left:1.4em}code{font-size:.92em;background:#e9f5f2;border-radius:4px;padding:2px 4px}
+pre{background:#163439;color:#e3fff8;padding:16px;border-radius:10px;white-space:pre-wrap;word-break:break-all}pre code{padding:0;background:none}
+</style><nav><a href="/devices/">← 设备管理</a><a href="/quickstart.md">查看 Markdown 原文</a><a href="/quickstart.md" download>下载 .md</a></nav>
+<main>$body$</main></html>
