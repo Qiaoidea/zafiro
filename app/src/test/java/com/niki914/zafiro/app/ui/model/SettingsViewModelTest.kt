@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+// 保护：隐藏整个扩展分组后不应留下空标题，也不能误删其他分组的可见项目。
 class SettingsViewModelTest {
 
     @get:Rule
@@ -18,6 +19,8 @@ class SettingsViewModelTest {
                 ZafiroSettingsGroup.Memory,
                 ZafiroSettingsGroup.Mcp,
                 ZafiroSettingsGroup.McpService,
+                ZafiroSettingsGroup.QuickPrompts,
+                ZafiroSettingsGroup.Actions,
                 ZafiroSettingsGroup.About,
             )
         )
@@ -43,8 +46,7 @@ class SettingsViewModelTest {
             listOf(
                 ZafiroSettingsGroup.Tools,
                 ZafiroSettingsGroup.Skills,
-                ZafiroSettingsGroup.QuickPrompts,
-                ZafiroSettingsGroup.Actions,
+                ZafiroSettingsGroup.Hook,
             ),
             state.sections[2].groups,
         )
