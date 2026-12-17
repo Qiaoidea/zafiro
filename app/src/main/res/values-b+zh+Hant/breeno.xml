@@ -12,4 +12,9 @@
     <string name="breeno_remove">移除</string>
     <string name="breeno_clear">清空所選記錄</string>
     <string name="breeno_confirm">再次點選確認清空</string>
+    <string name="breeno_scan_help">請在 60 秒內開啟小布記憶，捲動清單並從最近任務返回。暫存最多 20 張可見文字卡片，內容可能不完整，返回後保留 5 分鐘。核對並加入後才可分享。</string>
+    <string name="breeno_access">開啟無障礙設定</string>
+    <string name="breeno_scan">開始辨識並回到桌面</string>
+    <string name="breeno_discard">捨棄辨識結果</string>
+    <string name="breeno_count">新卡片 %1$d 張</string>
 </resources>

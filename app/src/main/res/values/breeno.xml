@@ -12,4 +12,9 @@
     <string name="breeno_remove">移除</string>
     <string name="breeno_clear">清空所选记录</string>
     <string name="breeno_confirm">再次点击确认清空</string>
+    <string name="breeno_scan_help">启动后请在 60 秒内打开小布记忆，滚动列表并从最近任务返回。仅暂存可见卡片文本，可能不完整。最多 20 条，返回后保留 5 分钟。核对并添加后才可共享。</string>
+    <string name="breeno_access">打开无障碍设置</string>
+    <string name="breeno_scan">开始识别并回到桌面</string>
+    <string name="breeno_discard">丢弃识别结果</string>
+    <string name="breeno_count">新卡片 %1$d 条</string>
 </resources>

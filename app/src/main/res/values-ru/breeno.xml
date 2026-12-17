@@ -12,4 +12,9 @@
     <string name="breeno_remove">Убрать</string>
     <string name="breeno_clear">Очистить список</string>
     <string name="breeno_confirm">Нажмите ещё раз для очистки</string>
+    <string name="breeno_scan_help">За 60 секунд откройте Breeno, прокрутите список и вернитесь через недавние приложения. До 20 видимых карточек могут быть неполными. Они исчезнут через 5 минут после возврата. Перед отправкой проверьте и добавьте их.</string>
+    <string name="breeno_access">Специальные возможности</string>
+    <string name="breeno_scan">Начать и перейти домой</string>
+    <string name="breeno_discard">Сбросить результаты</string>
+    <string name="breeno_count">Новых карточек: %1$d</string>
 </resources>

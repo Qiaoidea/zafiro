@@ -1,5 +1,6 @@
 package com.niki914.zafiro.mod.feat
 
+import com.niki914.zafiro.repo.BreenoCapture
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.Build
@@ -21,6 +22,7 @@ class ZafiroAccessibilityService : AccessibilityService() {
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
         }
+        BreenoCapture.connection(true)
         SystemAccessibilityDriver.attach(this)
         PhonePointer.attach(this)
         AppScreens.restoreCard()
@@ -28,6 +30,7 @@ class ZafiroAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val type = event?.eventType ?: return
+        BreenoCapture.event(this, event.packageName)
         if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
             type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             type == AccessibilityEvent.TYPE_WINDOWS_CHANGED ||
@@ -49,6 +52,7 @@ class ZafiroAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         VirtualDisplayCard.hideOnMain()
         PhonePointer.detach()
+        BreenoCapture.connection(false)
         SystemAccessibilityDriver.detach()
         super.onDestroy()
     }

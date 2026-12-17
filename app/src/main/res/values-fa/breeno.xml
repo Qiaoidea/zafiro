@@ -12,4 +12,9 @@
     <string name="breeno_remove">حذف</string>
     <string name="breeno_clear">پاک کردن انتخاب</string>
     <string name="breeno_confirm">برای پاک کردن دوباره بزنید</string>
+    <string name="breeno_scan_help">در ۶۰ ثانیه Breeno را باز کنید، فهرست را پیمایش کنید و از برنامه‌های اخیر برگردید. حداکثر ۲۰ کارت قابل مشاهده ممکن است ناقص باشند و ۵ دقیقه پس از بازگشت پاک می‌شوند. قبل از اشتراک بررسی و اضافه کنید.</string>
+    <string name="breeno_access">تنظیمات دسترس‌پذیری</string>
+    <string name="breeno_scan">شروع و بازگشت به خانه</string>
+    <string name="breeno_discard">حذف نتایج</string>
+    <string name="breeno_count">کارت‌های جدید: %1$d</string>
 </resources>

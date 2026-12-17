@@ -12,4 +12,9 @@
     <string name="breeno_remove">削除</string>
     <string name="breeno_clear">選択をクリア</string>
     <string name="breeno_confirm">もう一度タップしてクリア</string>
+    <string name="breeno_scan_help">60 秒以内に小布記憶を開き、一覧をスクロールして履歴から戻ります。表示された最大 20 件のテキストは一部欠ける場合があります。戻ってから 5 分で消えます。確認して追加したものだけ共有できます。</string>
+    <string name="breeno_access">ユーザー補助設定</string>
+    <string name="breeno_scan">読み取りを開始してホームへ</string>
+    <string name="breeno_discard">結果を破棄</string>
+    <string name="breeno_count">新しいカード %1$d 件</string>
 </resources>

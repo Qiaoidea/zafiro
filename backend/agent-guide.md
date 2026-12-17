@@ -95,3 +95,20 @@ queue 返回的审核 ID 与手机记录 ID 不同。可重复传入最多五个
 - **只有经本人确认才执行** `qem-cli breeno review --id "$REVIEW_ID" --action approve`，这会把候选内容发送给当前配置的 Hindsight 共享库进行查重和留存。之后用 `qem-cli recall '关键词' --project breeno --project-only --agent codex` 验证可检索性。
 
 凭据和独立审核记录默认仅保存在本机用户目录 ~/.local/share/qemory/breeno。可通过 QEMORY_BREENO_HOME 指定独立的私有目录。切换选区或授权过期后先执行 `qem-cli breeno forget-auth --device oneplus12` 再重新申请。该命令只删除本机凭据，撤权请在 JP 后台执行。撤权不会清除已入队的副本。
+
+## 手机识别与远程增量同步
+
+1. 在 Zafiro 的「设置 → MCP 服务 → 小布记忆」打开无障碍设置，启用 Zafiro 服务。点击「开始识别并回到桌面」。
+2. 在 60 秒内打开小布记忆列表，缓慢滚动，再从最近任务返回 Zafiro。最多暂存 20 张可见文字卡片，排除已选的同标题同正文记录。列表内容可能被截断，图片和未显示的详情不会导入。没有新卡片时请确认手机型号、应用版本和列表页面。
+3. 返回后 5 分钟内逐条核对并点击「添加到所选记录」。未加入的卡片可以直接丢弃。识别结束后可以关闭无障碍，不影响已选文本的远程读取。
+4. 核对整个选区后开启「通过 JP 共享」，返回 MCP 服务页开启「注册到 JP」。使用上文流程申请、审批、领取凭据。变更选区会关闭共享并要求重连、重新授权。远程 Agent 无法启动此识别会话。
+
+在支持 sync 的 qem-cli 上执行下列命令，无需 USB 或 ADB。
+
+```sh
+qem-cli breeno sync --device oneplus12 --dry-run
+qem-cli breeno sync --device oneplus12 --limit 5 --project breeno --agent codex
+qem-cli breeno review
+```
+
+预检只读取列表，unseen 表示本项目尚未处理的记录 ID 数。每批默认 5 条，最多 20 条。重复预检和同步直到 unseen 为 0。同项目相同内容跳过，拒绝过的条目不会自动重新排队。同步只写本地审核队列。不要将未经核对的私人记忆批准到共享库。

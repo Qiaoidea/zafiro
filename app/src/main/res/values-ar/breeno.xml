@@ -12,4 +12,9 @@
     <string name="breeno_remove">إزالة</string>
     <string name="breeno_clear">مسح التحديد</string>
     <string name="breeno_confirm">اضغط مجددًا للمسح</string>
+    <string name="breeno_scan_help">افتح Breeno ومرر القائمة وعد من التطبيقات الأخيرة خلال 60 ثانية. قد تكون البطاقات المرئية غير كاملة. تحفظ مؤقتًا حتى 20 بطاقة لمدة 5 دقائق بعد العودة. راجعها وأضفها قبل المشاركة.</string>
+    <string name="breeno_access">إعدادات تسهيل الاستخدام</string>
+    <string name="breeno_scan">بدء القراءة والعودة للرئيسية</string>
+    <string name="breeno_discard">تجاهل النتائج</string>
+    <string name="breeno_count">بطاقات جديدة: %1$d</string>
 </resources>

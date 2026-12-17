@@ -12,4 +12,9 @@
     <string name="breeno_remove">Remove</string>
     <string name="breeno_clear">Clear selection</string>
     <string name="breeno_confirm">Tap again to clear</string>
+    <string name="breeno_scan_help">Within 60 seconds open Breeno, scroll the list and return via Recents. Up to 20 visible text cards may be incomplete. They expire 5 minutes after returning. Review and add before sharing.</string>
+    <string name="breeno_access">Accessibility settings</string>
+    <string name="breeno_scan">Start capture and go Home</string>
+    <string name="breeno_discard">Discard capture</string>
+    <string name="breeno_count">New cards: %1$d</string>
 </resources>

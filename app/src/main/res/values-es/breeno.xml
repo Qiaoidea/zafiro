@@ -12,4 +12,9 @@
     <string name="breeno_remove">Quitar</string>
     <string name="breeno_clear">Borrar selección</string>
     <string name="breeno_confirm">Toca de nuevo para borrar</string>
+    <string name="breeno_scan_help">En 60 segundos abre Breeno, desplázate y vuelve desde Recientes. Se guardan temporalmente hasta 20 tarjetas visibles, quizá incompletas. Caducan 5 minutos después de volver. Revísalas y añádelas antes de compartir.</string>
+    <string name="breeno_access">Accesibilidad</string>
+    <string name="breeno_scan">Iniciar y volver al inicio</string>
+    <string name="breeno_discard">Descartar captura</string>
+    <string name="breeno_count">Tarjetas nuevas: %1$d</string>
 </resources>

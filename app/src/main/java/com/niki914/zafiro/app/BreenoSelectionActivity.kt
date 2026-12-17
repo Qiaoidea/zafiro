@@ -1,6 +1,12 @@
 package com.niki914.zafiro.app
 
 import android.content.Intent
+import android.provider.Settings
+import androidx.lifecycle.viewModelScope
+import com.niki914.zafiro.repo.BreenoCapture
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,6 +68,28 @@ class BreenoSelectionActivity : ComponentActivity() {
                         Text(stringResource(R.string.breeno_local), Modifier.weight(1f))
                         ZafiroSwitch(model.local, model::shareLocal)
                     }
+                    Text(stringResource(R.string.breeno_scan_help))
+                    val connected by model.connected.collectAsState()
+                    if (!connected && model.candidates == null) {
+                        ZafiroButton(stringResource(R.string.breeno_access), {
+                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }, full)
+                    } else if (model.scanning || model.candidates != null) {
+                        ZafiroButton(stringResource(R.string.breeno_discard), model::discard, full)
+                    } else {
+                        ZafiroButton(stringResource(R.string.breeno_scan), {
+                            model.startScan()
+                            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+                        }, full)
+                    }
+                    model.candidates?.let { cards ->
+                        Text(stringResource(R.string.breeno_count, cards.size))
+                        cards.forEach { card ->
+                            Text(card.title, style = MaterialTheme.typography.titleMedium)
+                            Text(card.body)
+                            ZafiroButton(stringResource(R.string.breeno_add), { model.select(card) }, full)
+                        }
+                    }
                     ZafiroOutlinedTextField(model.heading, { model.heading = it }, full,
                         placeholder = stringResource(R.string.breeno_heading), singleLine = true)
                     ZafiroOutlinedTextField(model.category, { model.category = it }, full,
@@ -95,7 +124,7 @@ class BreenoSelectionActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        model.refresh()
+        model.resume()
     }
 }
 
@@ -114,7 +143,50 @@ internal class BreenoSelectionModel : ViewModel() {
     var confirmClear by mutableStateOf(false)
         private set
 
-    fun refresh() {
+    val connected = BreenoCapture.connected
+    var scanning by mutableStateOf(false)
+        private set
+    var candidates by mutableStateOf<List<BreenoCapture.Card>?>(null)
+        private set
+    private var expiry: Job? = null
+
+    fun startScan() {
+        discard()
+        scanning = true
+        BreenoCapture.start()
+    }
+
+    fun resume() {
+        if (scanning) {
+            scanning = false
+            candidates = BreenoCapture.finish().filterNot { card ->
+                BreenoSelection.records().any { it.body == card.body && it.title == card.title }
+            }
+            expiry = viewModelScope.launch {
+                delay(300_000)
+                discard()
+            }
+        }
+        refresh()
+    }
+
+    fun select(card: BreenoCapture.Card) {
+        if (candidates?.contains(card) != true) return
+        failed = !BreenoSelection.add(card.title, "Breeno UI", card.body)
+        if (!failed) candidates = candidates?.minus(card)
+        refresh()
+    }
+
+    fun discard() {
+        expiry?.cancel()
+        if (scanning) BreenoCapture.cancel()
+        scanning = false
+        candidates = null
+    }
+
+    override fun onCleared() = discard()
+
+    private fun refresh() {
         confirmClear = false
         records = BreenoSelection.records()
         sharing = BreenoSelection.sharing()
