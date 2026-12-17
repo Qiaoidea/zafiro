@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var page = template.Must(template.ParseFiles("devices.html"))
+var page = template.Must(template.New("devices.html").Funcs(template.FuncMap{"toolLabel": func(t string) string { return catalog[t] }}).ParseFiles("devices.html"))
 var sessions = map[string]time.Time{}
 var guard sync.Mutex
 var publicIP string

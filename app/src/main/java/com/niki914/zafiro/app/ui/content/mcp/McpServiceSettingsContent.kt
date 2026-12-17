@@ -103,6 +103,18 @@ fun McpServiceSettingsContent(
     ) {
         SettingsConnectedGroup(title = stringResource(R.string.mcp_gateway_title)) {
             item { shape, standalone, _ ->
+                val context = androidx.compose.ui.platform.LocalContext.current
+                SettingsListItem(
+                    title = stringResource(R.string.breeno_title),
+                    shape = shape,
+                    isStandaloneCard = standalone,
+                    onClick = {
+                        context.startActivity(android.content.Intent(context,
+                            com.niki914.zafiro.app.BreenoSelectionActivity::class.java))
+                    },
+                )
+            }
+            item { shape, standalone, _ ->
                 val state = uiState.gateway
                 SettingToggleItem(
                     title = stringResource(R.string.mcp_gateway_toggle),
@@ -111,7 +123,9 @@ fun McpServiceSettingsContent(
                         GatewayState.On -> R.string.mcp_gateway_on
                         GatewayState.Failed -> R.string.mcp_gateway_failed
                         GatewayState.Off -> R.string.mcp_gateway_off
-                    }),
+                    }) + if (state == GatewayState.On && com.niki914.zafiro.repo.BreenoSelection.sharing()) {
+                        " · " + stringResource(R.string.breeno_title)
+                    } else "",
                     checked = state == GatewayState.On || state == GatewayState.Disconnecting,
                     enabled = state != GatewayState.Connecting && state != GatewayState.Disconnecting,
                     shape = shape,

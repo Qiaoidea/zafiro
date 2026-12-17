@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">小布记忆</string>
+    <string name="breeno_help">请先核对分享或粘贴的文本。不会后台读取小布。助手只能通过已开启的通道只读访问所选内容。更改记录会关闭两项共享。更改记录或共享设置后请重新连接 JP。</string>
+    <string name="breeno_share">通过 JP 共享（需启用 JP）</string>
+    <string name="breeno_local">通过本地 MCP 共享（需启用并配置 Bearer Token）</string>
+    <string name="breeno_heading">标题</string>
+    <string name="breeno_category">分类</string>
+    <string name="breeno_body">粘贴或编辑正文</string>
+    <string name="breeno_error">添加失败，请检查内容和容量。</string>
+    <string name="breeno_add">添加到所选记录</string>
+    <string name="breeno_selected">已选 %1$d 条</string>
+    <string name="breeno_remove">移除</string>
+    <string name="breeno_clear">清空所选记录</string>
+    <string name="breeno_confirm">再次点击确认清空</string>
+</resources>

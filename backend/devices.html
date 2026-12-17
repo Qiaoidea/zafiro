@@ -26,7 +26,7 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 {{if .Logged}}
 <section id="providers"><div class="panel"><h2>能力提供方 · {{len .Devices}}</h2><a href="#agents">查看使用方 ↓</a><a href="/devices/">刷新</a></div>
 <p>在线设备可响应请求。离线时展示上次注册的能力，暂停调用。</p>
-{{range .Devices}}<article><div><b>{{.ID}}</b><br>{{range .Tools}}<span class="badge">{{if eq . "device_status"}}设备状态{{else}}识别提示{{end}} · {{.}}</span>{{else}}<small>等待首次注册</small>{{end}}</div>{{if .Online}}<strong>● 在线</strong><small>最近心跳 {{.Seen}}</small>{{else}}<small>离线</small>{{end}}
+{{range .Devices}}<article><div><b>{{.ID}}</b><br>{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{else}}<small>等待首次注册</small>{{end}}</div>{{if .Online}}<strong>● 在线</strong><small>最近心跳 {{.Seen}}</small>{{else}}<small>离线</small>{{end}}
 <form method="post"><input type="hidden" name="id" value="{{.ID}}"><details><summary>解绑</summary><p>立即断开并使全部授权失效。</p><button class="danger" name="action" value="revoke">确认解绑 {{.ID}}</button></details></form></article>
 {{else}}<p>还没有配对设备。</p>{{end}}
 </section>
@@ -35,8 +35,8 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 {{range .Grants}}{{$phase := .Phase}}
 <article><div><b>{{.Agent}} → {{.Device}}</b> <span class="badge {{$phase}}">{{if eq $phase "pending"}}待审批{{else if eq $phase "approved"}}已批准 · 待领取{{else if eq $phase "active"}}使用中{{else if eq $phase "denied"}}已拒绝{{else if eq $phase "revoked"}}已撤销{{else}}已过期{{end}}</span>
 <p>{{.Purpose}}</p>
-{{range .Tools}}<span class="badge">{{.}}</span>{{end}}<br>
-<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
+{{if .Selection}}<p>只读 · 仅本次手机确认的选区 · 选区变化后需重新审批</p>{{end}}{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{end}}<br>
+{{if .Calls}}<small>小布读取 {{.Calls}} 次 · 最近 {{.LastTool}} · {{.LastUse}}</small><br>{{end}}<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
 <form method="post"><input type="hidden" name="request" value="{{.ID}}">
 {{if eq $phase "pending"}}<button name="action" value="approve">同意</button><button class="minor" name="action" value="deny">拒绝</button>
 {{else if or (eq $phase "approved") (eq $phase "active")}}<button class="danger" name="action" value="withdraw">撤销授权</button>{{end}}</form></article>

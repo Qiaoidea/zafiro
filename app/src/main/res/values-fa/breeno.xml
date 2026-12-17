@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">خاطرات Breeno</string>
+    <string name="breeno_help">متن ارسالی یا جای‌گذاری شده را بررسی کنید. خواندن در پس‌زمینه انجام نمی‌شود. عامل‌ها فقط می‌توانند متن انتخابی را از مسیرهای فعال بخوانند. تغییر سوابق هر دو مسیر را می‌بندد. پس از هر تغییر JP را دوباره وصل کنید.</string>
+    <string name="breeno_share">اشتراک از طریق JP (نیازمند فعال‌سازی JP)</string>
+    <string name="breeno_local">اشتراک از طریق MCP محلی (با Bearer Token فعال کنید)</string>
+    <string name="breeno_heading">عنوان</string>
+    <string name="breeno_category">دسته</string>
+    <string name="breeno_body">متن را وارد یا ویرایش کنید</string>
+    <string name="breeno_error">افزودن ممکن نشد. متن و فضای خالی را بررسی کنید.</string>
+    <string name="breeno_add">افزودن به انتخاب</string>
+    <string name="breeno_selected">انتخاب‌شده (%1$d)</string>
+    <string name="breeno_remove">حذف</string>
+    <string name="breeno_clear">پاک کردن انتخاب</string>
+    <string name="breeno_confirm">برای پاک کردن دوباره بزنید</string>
+</resources>

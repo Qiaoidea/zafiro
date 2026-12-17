@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">Breeno memories</string>
+    <string name="breeno_help">Review shared or pasted text. No background access to Breeno. Agents can only read selected text via enabled channels. Record changes turn both switches off. Reconnect JP after any change.</string>
+    <string name="breeno_share">Share via JP (requires JP enabled)</string>
+    <string name="breeno_local">Share via local MCP (enable it with a Bearer Token)</string>
+    <string name="breeno_heading">Title</string>
+    <string name="breeno_category">Category</string>
+    <string name="breeno_body">Paste or edit text</string>
+    <string name="breeno_error">Could not add. Check the text and available space.</string>
+    <string name="breeno_add">Add to selection</string>
+    <string name="breeno_selected">Selected (%1$d)</string>
+    <string name="breeno_remove">Remove</string>
+    <string name="breeno_clear">Clear selection</string>
+    <string name="breeno_confirm">Tap again to clear</string>
+</resources>

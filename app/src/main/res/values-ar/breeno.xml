@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">ذكريات Breeno</string>
+    <string name="breeno_help">راجع النص المشارك أو الملصق. لا قراءة في الخلفية. يمكن للوكلاء قراءة النص المحدد فقط عبر القنوات المفعلة. تعديل السجلات يوقف القناتين. أعد اتصال JP بعد أي تغيير.</string>
+    <string name="breeno_share">المشاركة عبر JP (يتطلب تفعيل JP)</string>
+    <string name="breeno_local">المشاركة عبر MCP المحلي (فعّله مع Bearer Token)</string>
+    <string name="breeno_heading">العنوان</string>
+    <string name="breeno_category">الفئة</string>
+    <string name="breeno_body">ألصق النص أو عدّله</string>
+    <string name="breeno_error">تعذرت الإضافة. تحقق من النص والمساحة.</string>
+    <string name="breeno_add">إضافة إلى التحديد</string>
+    <string name="breeno_selected">المحدد (%1$d)</string>
+    <string name="breeno_remove">إزالة</string>
+    <string name="breeno_clear">مسح التحديد</string>
+    <string name="breeno_confirm">اضغط مجددًا للمسح</string>
+</resources>

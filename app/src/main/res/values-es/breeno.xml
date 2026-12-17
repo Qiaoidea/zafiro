@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">Recuerdos de Breeno</string>
+    <string name="breeno_help">Revisa el texto compartido o pegado. Sin acceso en segundo plano. Los agentes solo pueden leer la selección por canales activos. Modificar registros desactiva ambos canales. Vuelve a conectar JP tras cada cambio.</string>
+    <string name="breeno_share">Compartir por JP (requiere JP activo)</string>
+    <string name="breeno_local">Compartir por MCP local (actívalo con un Bearer Token)</string>
+    <string name="breeno_heading">Título</string>
+    <string name="breeno_category">Categoría</string>
+    <string name="breeno_body">Pega o edita el texto</string>
+    <string name="breeno_error">No se pudo añadir. Revisa el texto y el espacio.</string>
+    <string name="breeno_add">Añadir a la selección</string>
+    <string name="breeno_selected">Selección (%1$d)</string>
+    <string name="breeno_remove">Quitar</string>
+    <string name="breeno_clear">Borrar selección</string>
+    <string name="breeno_confirm">Toca de nuevo para borrar</string>
+</resources>

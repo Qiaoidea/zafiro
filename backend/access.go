@@ -18,6 +18,10 @@ import (
 
 // All changes are serialized by guard. Only hashes of receipts and tokens reach disk.
 type grant struct {
+	LastCall                                                int64
+	LastTool                                                string
+	Calls                                                   uint64
+	Selection                                               string
 	ID, Agent, Device, Purpose, Pair, State, Receipt, Token string
 	Tools                                                   []string
 	Created, Until                                          int64
@@ -52,8 +56,46 @@ func (g grant) phase() string {
 	if g.Pair == "" || g.Pair != pairHash(g.Device) {
 		return "revoked"
 	}
+	if memoryTools(g.Tools) {
+		if g.Selection == "" {
+			return "revoked"
+		}
+		if d, ok := devices.Load(g.Device); ok && d.(*device).ready.Load() && d.(*device).selection != g.Selection {
+			return "revoked"
+		}
+	}
 	return g.State
 }
+func (g grant) LastUse() string { return time.Unix(g.LastCall, 0).UTC().Format("01-02 15:04 UTC") }
+
+func recordUse(g grant, tool string) bool {
+	guard.Lock()
+	defer guard.Unlock()
+	current := grants[g.ID]
+	if current.phase() != "active" || current.Token != g.Token {
+		return false
+	}
+	current.Calls++
+	current.LastTool = tool
+	current.LastCall = time.Now().Unix()
+	return saveGrant(current) == nil
+}
+
+func invalidatePrevious(id string, d *device) error {
+	guard.Lock()
+	defer guard.Unlock()
+	for _, g := range grants {
+		if g.Device == id && g.Pair == d.pair && g.Selection != "" && g.Selection != d.selection && (g.State == "pending" || g.State == "active" || g.State == "approved") {
+			g.State = "revoked"
+			g.Token = ""
+			if err := saveGrant(g); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (g grant) Deadline() string { return time.Unix(g.Until, 0).UTC().Format("01-02 15:04 UTC") }
 func (g grant) Phase() string    { return g.phase() }
 func loadGrants() error {
@@ -150,7 +192,7 @@ func applyAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().Unix()
 	receipt := randomKey()
-	g := grant{ID: randomKey()[:16], Agent: in.Agent, Device: in.Device, Purpose: in.Purpose, Pair: pair, Tools: in.Tools, State: "pending", Created: now, Until: now + 86400, Receipt: digest(receipt)}
+	g := grant{Selection: scopeFor(in.Device, in.Tools), ID: randomKey()[:16], Agent: in.Agent, Device: in.Device, Purpose: in.Purpose, Pair: pair, Tools: in.Tools, State: "pending", Created: now, Until: now + 86400, Receipt: digest(receipt)}
 	if err := saveGrant(g); err != nil {
 		http.Error(w, "storage", 500)
 		return
@@ -176,6 +218,10 @@ func claimAccess(w http.ResponseWriter, r *http.Request) {
 	case "pending":
 		jsonOut(w, 202, fields{"state": phase})
 	case "approved":
+		if memoryTools(g.Tools) && scopeFor(g.Device, g.Tools) != g.Selection {
+			http.Error(w, "selection offline", 409)
+			return
+		}
 		token := randomKey()
 		g.Token = digest(token)
 		g.Receipt = ""
@@ -239,6 +285,9 @@ func available(id string) []string {
 	return nil
 }
 func supported(id string, tools []string) bool {
+	if memoryTools(tools) && scopeFor(id, tools) == "" {
+		return false
+	}
 	caps := available(id)
 	for _, t := range tools {
 		if !slices.Contains(caps, t) {

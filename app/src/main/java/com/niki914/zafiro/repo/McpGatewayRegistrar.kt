@@ -70,8 +70,12 @@ internal object McpGatewayRegistrar {
                         return listOf(address)
                     }
                 }).followRedirects(false).pingInterval(12, TimeUnit.SECONDS).build()
+            val epoch = BreenoSelection.scope()
+            val tools = mutableListOf("device_status", "identify_device")
+            if (epoch.isNotEmpty()) tools.addAll(com.niki914.zafiro.mcp.service.SelectedMemoryTools.descriptions.keys)
             val request = Request.Builder().url("wss://$HOST/devices/register/$id")
-                .header("X-Zafiro-Tools", "device_status,identify_device")
+                .header("X-Zafiro-Tools", tools.joinToString(","))
+                .header("X-Zafiro-Selection", epoch)
                 .header("Authorization", "Bearer $key").build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -96,12 +100,21 @@ internal object McpGatewayRegistrar {
                     throw e
                 }
             }
-            state.value = GatewayState.On
+            synchronized(BreenoSelection) {
+                check(epoch == BreenoSelection.scope())
+                state.value = GatewayState.On
+            }
             while (state.value == GatewayState.On) {
                 val message = select<String?> {
                     stop.onReceive { null }
                     events.onReceiveCatching { it.getOrNull() }
                 } ?: break
+                if (state.value == GatewayState.On && epoch.isNotEmpty() && message.startsWith("{") && message.length <= 4096) {
+                    synchronized(BreenoSelection) {
+                        if (state.value == GatewayState.On) socket.send(BreenoSelection.remote(epoch, message))
+                    }
+                    continue
+                }
                 if (allows(message, state.value)) {
                     if (message == "identify_device") {
                         withContext(Dispatchers.Main) {

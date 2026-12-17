@@ -38,6 +38,7 @@ class McpToolAdapter(
     private val builtinRegistry: BuiltinToolRegistry = BuiltinToolRegistry.default(),
     private val tenantId: String = "mcp-host",
     private val customPyToolExecutor: CustomPyToolExecutor = CustomPyToolExecutor(),
+    private val selected: SelectedMemoryTools? = null,
 ) {
     private companion object {
         private const val LOG_TAG = "niki914_zafiro_McpToolAdapter"
@@ -66,6 +67,17 @@ class McpToolAdapter(
         }
         val registeredNames = LinkedHashSet<String>(exposedBuiltins.size)
 
+        if (selected != null && selected.enabled() && config.host == "127.0.0.1" && config.bearerToken.isNotBlank()) {
+            for ((name, description) in SelectedMemoryTools.descriptions) {
+                server.addTool(name = name, description = description,
+                    inputSchema = parseInputSchema(SelectedMemoryTools.schema(name))) { request: CallToolRequest ->
+                    val result = selected.call(name, request.arguments ?: JsonObject(emptyMap()))
+                    CallToolResult(content = listOf(TextContent(text = result?.toString()
+                        ?: "Selection unavailable or invalid arguments")), isError = result == null)
+                }
+                registeredNames.add(name)
+            }
+        }
         for (tool in exposedBuiltins) {
             val schema = parseInputSchema(tool.inputSchemaJson)
             server.addTool(
@@ -80,7 +92,7 @@ class McpToolAdapter(
 
         // WHY: builtin tools take precedence over custom Python tools on name collision to avoid duplicate registration conflicts.
         val exposedCustomPyTools = customPyTools.filter { tool ->
-            tool.enabled &&
+            tool.enabled && !tool.name.startsWith(SelectedMemoryTools.PREFIX) &&
                     tool.name.isNotBlank() &&
                     !tool.name.startsWith("mcp__") &&
                     config.isToolExposed(tool.name) &&

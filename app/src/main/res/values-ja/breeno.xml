@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">Breeno メモリ</string>
+    <string name="breeno_help">共有・貼り付けた文章を確認してください。バックグラウンドでの取得はありません。エージェントは有効な経路で選択した文章のみ閲覧できます。記録の変更で両方の共有がオフになります。変更後は JP に再接続してください。</string>
+    <string name="breeno_share">JP で共有（JP の有効化が必要）</string>
+    <string name="breeno_local">ローカル MCP で共有（有効化と Bearer Token が必要）</string>
+    <string name="breeno_heading">タイトル</string>
+    <string name="breeno_category">カテゴリ</string>
+    <string name="breeno_body">本文を貼り付け・編集</string>
+    <string name="breeno_error">追加できません。内容と容量を確認してください。</string>
+    <string name="breeno_add">選択に追加</string>
+    <string name="breeno_selected">選択済み（%1$d 件）</string>
+    <string name="breeno_remove">削除</string>
+    <string name="breeno_clear">選択をクリア</string>
+    <string name="breeno_confirm">もう一度タップしてクリア</string>
+</resources>

@@ -23,27 +23,35 @@ import (
 
 type fields = map[string]any
 type status struct {
-	Identified bool   `json:"identified,omitempty"`
-	Model      string `json:"model"`
-	SDK        int    `json:"sdk"`
-	Uptime     int64  `json:"uptimeMs"`
+	Selected   json.RawMessage `json:"selected,omitempty"`
+	Identified bool            `json:"identified,omitempty"`
+	Model      string          `json:"model"`
+	SDK        int             `json:"sdk"`
+	Uptime     int64           `json:"uptimeMs"`
 }
 
 var catalog = map[string]string{
-	"device_status":   "查询设备型号、Android API 级别和开机毫秒数",
-	"identify_device": "在目标终端显示一次固定识别提示",
+	memoryPrefix + "status":     "小布记忆 · 已选记录数",
+	memoryPrefix + "list":       "小布记忆 · 标题、分类和 ID，不含正文",
+	memoryPrefix + "categories": "小布记忆 · 按分类计数",
+	memoryPrefix + "search":     "小布记忆 · 检索标题、分类和正文，返回匹配的元数据",
+	memoryPrefix + "detail":     "小布记忆 · 按 ID 读取一条完整的已选文本",
+	memoryPrefix + "export":     "小布记忆 · 按明确的 ID 导出 1 至 5 条完整文本",
+	"device_status":             "查询设备型号、Android API 级别和开机毫秒数",
+	"identify_device":           "在目标终端显示一次固定识别提示",
 }
 
 type device struct {
-	pair    string
-	tools   []string
-	waiting atomic.Bool
-	ready   atomic.Bool
-	seen    atomic.Int64
-	ws      *websocket.Conn
-	mu      sync.Mutex
-	replies chan status
-	done    chan struct{}
+	selection string
+	pair      string
+	tools     []string
+	waiting   atomic.Bool
+	ready     atomic.Bool
+	seen      atomic.Int64
+	ws        *websocket.Conn
+	mu        sync.Mutex
+	replies   chan status
+	done      chan struct{}
 }
 
 var devices sync.Map
@@ -72,7 +80,12 @@ func connect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	d := &device{tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
+	selection := r.Header.Get("X-Zafiro-Selection")
+	if memoryTools(tools) && !selectionID.MatchString(selection) || !memoryTools(tools) && selection != "" {
+		http.Error(w, "invalid selection", 400)
+		return
+	}
+	d := &device{selection: selection, tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
 	up := websocket.Upgrader{HandshakeTimeout: 5 * time.Second}
 	c, err := up.Upgrade(w, r, nil)
 	if err != nil {
@@ -88,13 +101,16 @@ func connect(w http.ResponseWriter, r *http.Request) {
 	if !bytes.Equal(hash, current) {
 		return
 	}
+	if invalidatePrevious(id, d) != nil {
+		return
+	}
 	caps, _ := json.Marshal(fields{"Pair": d.pair, "Tools": d.tools})
 	if err := os.WriteFile(filepath.Join(stateDir, "caps-"+id), caps, 0600); err != nil {
 		return
 	}
 	defer log.Print(id, " removed")
 	defer close(d.done)
-	c.SetReadLimit(1024)
+	c.SetReadLimit(512 * 1024)
 	reset := func() { d.seen.Store(time.Now().Unix()); c.SetReadDeadline(time.Now().Add(40 * time.Second)) }
 	reset()
 	c.SetPingHandler(func(s string) error {
@@ -125,18 +141,18 @@ func connect(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (d *device) query(tool string, g grant) (status, error) {
+func (d *device) query(tool string, args fields, g grant) (status, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	guard.Lock()
 	current := grants[g.ID]
-	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
+	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || (memoryTools(current.Tools) && current.Selection != d.selection) || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
 		guard.Unlock()
 		return status{}, fmt.Errorf("not authorized")
 	}
 	d.waiting.Store(true)
 	d.ws.SetWriteDeadline(time.Now().Add(3 * time.Second))
-	err := d.ws.WriteMessage(websocket.TextMessage, []byte(tool))
+	err := d.ws.WriteMessage(websocket.TextMessage, payload(tool, args))
 	guard.Unlock()
 	if err != nil {
 		d.ws.Close()
@@ -144,10 +160,13 @@ func (d *device) query(tool string, g grant) (status, error) {
 	}
 	select {
 	case s := <-d.replies:
+		if strings.HasPrefix(tool, memoryPrefix) && len(s.Selected) > 0 && (s.Selected[0] == '{' || string(s.Selected) == "null") {
+			return s, nil
+		}
 		if tool == "identify_device" && s.Identified {
 			return status{Identified: true}, nil
 		}
-		if tool == "device_status" && s.Model != "" && len(s.Model) <= 100 && s.SDK > 0 && s.Uptime >= 0 && !s.Identified {
+		if tool == "device_status" && len(s.Selected) == 0 && s.Model != "" && len(s.Model) <= 100 && s.SDK > 0 && s.Uptime >= 0 && !s.Identified {
 			return s, nil
 		}
 		return status{}, fmt.Errorf("invalid response")
@@ -195,7 +214,7 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 	tools := []fields{}
 	for _, t := range d.tools {
 		if slices.Contains(g.Tools, t) {
-			tools = append(tools, fields{"name": t, "description": catalog[t], "inputSchema": fields{"type": "object", "properties": fields{}, "additionalProperties": false}})
+			tools = append(tools, fields{"name": t, "description": catalog[t], "inputSchema": inputSchema(t)})
 		}
 	}
 	switch req.Method {
@@ -206,11 +225,11 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 		result["tools"] = tools
 	case "tools/call":
 		name := req.Params.Name
-		if len(req.Params.Arguments) != 0 || !slices.Contains(d.tools, name) || !slices.Contains(g.Tools, name) {
+		if !validInput(name, req.Params.Arguments) || !slices.Contains(d.tools, name) || !slices.Contains(g.Tools, name) {
 			response["error"] = fields{"code": -32602, "message": "Tool or arguments not allowed"}
 			break
 		}
-		s, err := d.query(name, g)
+		s, err := d.query(name, req.Params.Arguments, g)
 		log.Printf("call grant=%s agent=%s device=%s tool=%s ok=%t", g.ID, g.Agent, id, name, err == nil)
 		if _, valid := authorized(bearer(r), id); !valid {
 			http.Error(w, "revoked", 403)
@@ -220,7 +239,18 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 			response["error"] = fields{"code": -32000, "message": "Device offline"}
 			break
 		}
+		if strings.HasPrefix(name, memoryPrefix) && string(s.Selected) != "null" && !recordUse(g, name) {
+			http.Error(w, "authorization or audit unavailable", 503)
+			return
+		}
 		data, _ := json.Marshal(s)
+		if strings.HasPrefix(name, memoryPrefix) {
+			data = s.Selected
+			if string(data) == "null" {
+				result["isError"] = true
+				data = []byte("Selection unavailable or invalid arguments")
+			}
+		}
 		if name == "identify_device" {
 			data = []byte(`{"identified":true}`)
 		}

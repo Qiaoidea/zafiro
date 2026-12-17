@@ -1,0 +1,15 @@
+<resources>
+    <string name="breeno_title">Воспоминания Breeno</string>
+    <string name="breeno_help">Проверьте полученный или вставленный текст. Фонового доступа нет. Агенты могут только читать выбранное через активные каналы. Изменение записей выключает оба канала. После изменений переподключите JP.</string>
+    <string name="breeno_share">Доступ через JP (включите JP)</string>
+    <string name="breeno_local">Доступ через локальный MCP (включите с Bearer Token)</string>
+    <string name="breeno_heading">Название</string>
+    <string name="breeno_category">Категория</string>
+    <string name="breeno_body">Вставьте или измените текст</string>
+    <string name="breeno_error">Не удалось добавить. Проверьте текст и свободное место.</string>
+    <string name="breeno_add">Добавить в список</string>
+    <string name="breeno_selected">Выбрано (%1$d)</string>
+    <string name="breeno_remove">Убрать</string>
+    <string name="breeno_clear">Очистить список</string>
+    <string name="breeno_confirm">Нажмите ещё раз для очистки</string>
+</resources>

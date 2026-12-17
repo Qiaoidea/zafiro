@@ -1,6 +1,8 @@
 package com.niki914.zafiro.app
 
 import android.app.Application
+import com.niki914.zafiro.repo.BreenoSelection
+import com.niki914.zafiro.mcp.service.McpToolAdapter
 import android.content.ComponentName
 import com.niki914.xsettings.XSettings
 import com.niki914.zafiro.api.AgentControl
@@ -62,8 +64,10 @@ object AppServices {
 
         installService<DeviceStateProvider>(AndroidDeviceStateProvider(application))
 
+        BreenoSelection.init(application.noBackupFilesDir)
         installService<McpService>(
             McpServiceImpl(
+                toolAdapter = McpToolAdapter(selected = BreenoSelection),
                 customPyToolsProvider = { XRepo.customPyTools.list() },
                 configProvider = { XRepo.mcpService.get() },
             ),

@@ -60,7 +60,7 @@ func TestApproval(t *testing.T) {
 	mux := routes()
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+srv.URL[4:]+"/devices/register/test", http.Header{"Authorization": {"Bearer " + secret}, "X-Zafiro-Tools": {"device_status,identify_device"}})
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+srv.URL[4:]+"/devices/register/test", http.Header{"Authorization": {"Bearer " + secret}, "X-Zafiro-Tools": {"device_status,identify_device,breeno_memory_search,breeno_memory_detail"}, "X-Zafiro-Selection": {"00000000-0000-4000-8000-000000000001"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +73,10 @@ func TestApproval(t *testing.T) {
 			_, b, e := ws.ReadMessage()
 			if e != nil {
 				return
+			}
+			if string(b) == `{"arguments":{"query":"sample"},"tool":"breeno_memory_search"}` {
+				ws.WriteJSON(fields{"selected": fields{"items": []string{"sample-id"}}})
+				continue
 			}
 			if string(b) != "identify_device" {
 				ws.Close()
@@ -106,6 +110,34 @@ func TestApproval(t *testing.T) {
 		}
 		return v[k].(string)
 	}
+	// A search-only grant cannot fetch bodies, accept extra keys or follow a new selection.
+	app := post("/access", `{"agent":"tester","device":"test","purpose":"sample","tools":["breeno_memory_search"]}`, "", 201)
+	id := field(app, "id")
+	post("/devices/", "action=approve&request="+id, "", 303)
+	token := field(post("/access/"+id+"/claim", "", field(app, "receipt"), 200), "token")
+	search := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"breeno_memory_search","arguments":{"query":"sample"}}}`
+	if !strings.Contains(post("/mcp/test", search, token, 200), "sample-id") {
+		t.Fatal("missing search response")
+	}
+	for _, operation := range []string{strings.Replace(search, `"query"`, `"extra":1,"query"`, 1), strings.Replace(strings.Replace(search, "_search", "_detail", 1), `"query":"sample"`, `"id":"00000000-0000-4000-8000-000000000001"`, 1)} {
+		if !strings.Contains(post("/mcp/test", operation, token, 200), "-32602") {
+			t.Fatal("unexpected tool relay")
+		}
+	}
+	if grants[id].Calls != 1 || grants[id].LastTool != "breeno_memory_search" {
+		t.Fatal("missing audit")
+	}
+	v, _ := devices.Load("test")
+	old := v.(*device)
+	changed := &device{pair: old.pair, tools: old.tools, selection: "00000000-0000-4000-8000-000000000002"}
+	changed.ready.Store(true)
+	devices.Store("test", changed)
+	post("/mcp/test", search, token, 401)
+	if err := invalidatePrevious("test", changed); err != nil {
+		t.Fatal(err)
+	}
+	devices.Store("test", old)
+	post("/mcp/test", search, token, 401)
 	for _, action := range []string{"deny", "expire", "withdraw", "rebind"} {
 		app := post("/access", `{"agent":"tester","device":"test","purpose":"test","tools":["identify_device"]}`, "", 201)
 		id, receipt := field(app, "id"), field(app, "receipt")
