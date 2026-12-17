@@ -27,3 +27,12 @@ Android 在首次引导或设置中的 MCP 服务页提供独立 JP 开关。首
 ## 公开指南
 
 [设备注册](quickstart.md)和 [Agent 使用指南](agent-guide.md) 各有阅读页和 Markdown 原文。执行 `sh build-guides.sh /tmp/zafiro-docs`，将生成的四个文件一起部署到 /usr/share/nginx/zafiro-docs/。使用 Pandoc 生成静态页。请勿在公开文档中放真实设备数据或密钥。
+
+## Pixel 9 本地虚拟屏验证
+
+2026-12-17 在 Pixel 9 调试版验证。JP 授权仅覆盖 device_status 和 identify_device。下列验证使用手机回环地址的独立 MCP 服务，USB 仅负责转发连接与观察设备，JP 令牌不适用于此入口。
+
+- 前置条件包括用户同意屏幕控制、无障碍服务连接、Shizuku 运行并授权。仅在受信任的测试环境开启本地服务，设置独立 Bearer 凭据。首次请求需要在 Zafiro 主页确认弹窗。
+- 每个客户端生成独立随机 UUID v4，小写格式，通过 X-Zafiro-Screen-Session 请求头在整个操作期间复用。此值只区分虚拟屏归属，不能代替鉴权。服务仅在绑定 127.0.0.1 时接受该请求头。无有效标识时 screens.list 只展示主屏，禁止创建和关闭虚拟屏。
+- 实测 screens 打开竖屏，find_installed_apps 查找计算器，open 在返回的虚拟屏 ID 启动计算器。screen_operation 读取界面、点按 7 × 8 并检索 56。screenshot 与 view_image 核对结果。第二会话读同一 ID 返回 SCREEN_UNAVAILABLE_IN_SESSION。原会话清空计算器并关闭虚拟屏，复读返回 UNKNOWN_SCREEN。
+- 其他工具验证包括 load_skill 读取 phone-use、memory 增改删临时记录、notify 发出本地测试通知。测试后关闭本地服务，移除转发，恢复临时权限。此记录覆盖九个工具的代表性调用，未覆盖全部参数和异常分支。

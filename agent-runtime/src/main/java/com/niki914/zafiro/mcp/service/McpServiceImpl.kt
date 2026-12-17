@@ -33,6 +33,7 @@ class McpServiceImpl(
 ) : McpService {
 
     private companion object {
+        private val SCREEN_SESSION = Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
         private const val LOG_TAG = "niki914_zafiro_McpService"
         private val CUSTOM_PY_TOOLS_KEY = AttributeKey<List<RuntimeCustomPyTool>>("mcp_custom_py_tools")
     }
@@ -125,7 +126,9 @@ class McpServiceImpl(
                 ) {
                     Metrics.featureUse("mcp_service_req")
                     val customPyTools = call.attributes.getOrNull(CUSTOM_PY_TOOLS_KEY).orEmpty()
-                    toolAdapter.buildServer(config, customPyTools)
+                    val screenSession = call.request.header("X-Zafiro-Screen-Session")
+                        ?.takeIf { config.host == "127.0.0.1" && SCREEN_SESSION.matches(it) }
+                    toolAdapter.buildServer(config, customPyTools, screenSession)
                 }
             }
             engine.start(wait = false)

@@ -46,6 +46,7 @@ class McpToolAdapter(
     fun buildServer(
         config: RuntimeMcpServiceConfig,
         customPyTools: List<RuntimeCustomPyTool> = emptyList(),
+        screenSession: String? = null,
     ): Server {
         val server = Server(
             serverInfo = Implementation(
@@ -72,7 +73,7 @@ class McpToolAdapter(
                 description = tool.description,
                 inputSchema = schema,
             ) { request: CallToolRequest ->
-                executeTool(tool, request)
+                executeTool(tool, request, screenSession)
             }
             registeredNames.add(tool.name)
         }
@@ -112,8 +113,26 @@ class McpToolAdapter(
         return server
     }
 
-    private suspend fun executeTool(tool: BuiltinTool, request: CallToolRequest): CallToolResult =
-        withContext(AgentTenantContext(tenantId)) {
+    private suspend fun executeTool(
+        tool: BuiltinTool,
+        request: CallToolRequest,
+        screenSession: String?,
+    ): CallToolResult {
+        // A null owner lets AppScreens enumerate all conversations. Unscoped clients get phone only.
+        val owner = when (tool.name) {
+            "screens", "open", "screen_operation", "screenshot" ->
+                screenSession?.let { "mcp-screen:$it" } ?: "mcp-phone-only"
+            else -> null
+        }
+        if (tool.name == "screens" && screenSession == null &&
+            request.arguments?.get("operation") != JsonPrimitive("list")
+        ) {
+            return CallToolResult(
+                content = listOf(TextContent(text = "Use a private UUID v4 X-Zafiro-Screen-Session on loopback to open or close a screen.")),
+                isError = true,
+            )
+        }
+        return withContext(AgentTenantContext(tenantId, conversationId = owner)) {
             val argsJson = request.arguments?.toString() ?: "{}"
             Logger.i(LOG_TAG, "tool invoke start: ${tool.name} args=$argsJson")
             val startTime = System.currentTimeMillis()
@@ -181,6 +200,7 @@ class McpToolAdapter(
                 )
             }
         }
+    }
 
     private suspend fun executeCustomPyTool(
         tool: LocalTool.Py,
