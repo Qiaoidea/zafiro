@@ -26,6 +26,21 @@ func TestManagementRequiresLoginAndSameOrigin(t *testing.T) {
 	}
 }
 
+// 保护：隔夜打开的审批页不能误执行操作或让管理员停在无提示的 403 页面。
+func TestExpiredApprovalShowsLogin(t *testing.T) {
+	sessions["expired"] = time.Now().Add(-time.Minute)
+	defer delete(sessions, "expired")
+	req := httptest.NewRequest("POST", "/devices/", strings.NewReader("action=approve&request=old"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Origin", "https://device.qiaoidea.site")
+	req.AddCookie(&http.Cookie{Name: "__Host-zafiro", Value: "expired"})
+	w := httptest.NewRecorder()
+	dashboard(w, req)
+	if w.Code != 403 || !strings.Contains(w.Body.String(), "本次操作未执行") || !strings.Contains(w.Body.String(), "管理员登录") {
+		t.Fatal("missing session recovery")
+	}
+}
+
 // 保护：回执不能调用设备，授权不得跨设备、工具或配对周期复用。
 func TestApproval(t *testing.T) {
 	t.Chdir(t.TempDir())

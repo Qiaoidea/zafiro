@@ -64,7 +64,14 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 		_, data.Logged = sessions[cookie.Value]
 	}
 	if r.Method == "POST" {
-		switch r.PostFormValue("action") {
+		action := r.PostFormValue("action")
+		if !data.Logged && action != "login" && action != "logout" {
+			data.Message = "登录已失效，本次操作未执行。请重新登录后再次确认。"
+			w.WriteHeader(http.StatusForbidden)
+			page.Execute(w, data)
+			return
+		}
+		switch action {
 		case "login":
 			password := []byte(r.PostFormValue("password"))
 			if bcrypt.CompareHashAndPassword(loginHash, password) != nil || r.PostFormValue("username") != loginUser {
@@ -84,10 +91,6 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/devices/", 303)
 			return
 		case "approve", "deny", "withdraw":
-			if !data.Logged {
-				http.Error(w, "Forbidden", 403)
-				return
-			}
 			if err := decide(r.PostFormValue("request"), r.PostFormValue("action")); err != nil {
 				http.Error(w, "申请已变化，请刷新后重试", 409)
 				return
@@ -95,10 +98,6 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/devices/#agents", 303)
 			return
 		case "add", "revoke":
-			if !data.Logged {
-				http.Error(w, "Forbidden", 403)
-				return
-			}
 			id := strings.TrimSpace(r.PostFormValue("id"))
 			if !validID.MatchString(id) {
 				data.Message = "设备 ID 仅支持 1–24 位小写字母、数字或下划线"
