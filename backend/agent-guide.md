@@ -67,3 +67,31 @@ rpc '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"breeno_memo
 ```
 
 读取 result.content[0].text 内的 JSON 前先检查 error 及 result.isError。仅检索无需申请详情或导出。授权覆盖所申请工具及当次确认的整组选区。选区改变后重新申请，旧令牌不能读取新记录。申请或领取时的 409 表示需检查设备在线状态及当前工具。需要更多记录时请联系设备主人扩大选区。
+
+## 5. 通过 qem-cli 导入待审核记忆
+
+需要支持 `qem-cli breeno --help` 的 Qemory CLI。手机选区共享和 JP 注册都开启后，申请列表和详情两项权限。请按实际情况填写 Agent 名称和用途。
+
+```bash
+qem-cli breeno request --device oneplus12 --agent codex --purpose '整理本次手动选择的记录'
+# 管理员核对编号并批准后
+qem-cli breeno claim --device oneplus12
+qem-cli breeno list --device oneplus12
+```
+
+待审批时 claim 返回退出码 3，批准后再运行即可。列表只显示 ID、标题和分类。指定记录 ID 后可以先预览，再写入本机审核队列。预览会在当前终端显示正文。
+
+```bash
+qem-cli breeno preview --device oneplus12 --id "$RECORD_ID"
+qem-cli breeno queue --device oneplus12 --id "$RECORD_ID" --project breeno --agent codex
+qem-cli breeno review
+qem-cli breeno review --id "$REVIEW_ID"
+```
+
+queue 返回的审核 ID 与手机记录 ID 不同。可重复传入最多五个不同的 --id。同项目中相同标题、分类和正文只入队一次。任何一条无法读取或疑似含密钥时整批不入队。自动检测不能识别全部个人信息，批准前请人工检查。
+
+- 脱敏后重新审核可使用 `qem-cli breeno review --id "$REVIEW_ID" --action edit --stdin` 从标准输入读取替换内容。
+- 拒绝可使用 `qem-cli breeno review --id "$REVIEW_ID" --action reject`。拒绝会保留本地审核记录。
+- **只有经本人确认才执行** `qem-cli breeno review --id "$REVIEW_ID" --action approve`，这会把候选内容发送给当前配置的 Hindsight 共享库进行查重和留存。之后用 `qem-cli recall '关键词' --project breeno --project-only --agent codex` 验证可检索性。
+
+凭据和独立审核记录默认仅保存在本机用户目录 ~/.local/share/qemory/breeno。可通过 QEMORY_BREENO_HOME 指定独立的私有目录。切换选区或授权过期后先执行 `qem-cli breeno forget-auth --device oneplus12` 再重新申请。该命令只删除本机凭据，撤权请在 JP 后台执行。撤权不会清除已入队的副本。
