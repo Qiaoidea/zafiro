@@ -30,7 +30,7 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 <form method="post"><input type="hidden" name="id" value="{{.ID}}"><details><summary>解绑</summary><p>立即断开并使全部授权失效。</p><button class="danger" name="action" value="revoke">确认解绑 {{.ID}}</button></details></form></article>
 {{else}}<p>还没有配对设备。</p>{{end}}
 </section>
-<section id="agents"><div class="panel"><h2>能力使用方 · 授权记录 {{len .Grants}}</h2><a href="/devices/#agents">刷新申请</a></div>
+<section id="agents"><div class="panel"><h2>能力使用方 · 授权记录 {{len .Grants}}</h2><a href="/devices/?refresh={{.Refresh}}#agents">刷新申请</a></div>
 <p>名称由申请者填写。请通过可信渠道核对申请编号、设备和工具，再批准。授权自批准起有效 24 小时。</p>
 {{range .Grants}}{{$phase := .Phase}}
 <article><div><b>{{.Agent}} → {{.Device}}</b> <span class="badge {{$phase}}">{{if eq $phase "pending"}}待审批{{else if eq $phase "approved"}}已批准 · 待领取{{else if eq $phase "active"}}使用中{{else if eq $phase "denied"}}已拒绝{{else if eq $phase "revoked"}}已撤销{{else}}已过期{{end}}</span>
@@ -38,7 +38,7 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 {{if .Selection}}<p>只读 · 仅本次手机确认的选区 · 选区变化后需重新审批</p>{{end}}{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{end}}<br>
 {{if .Calls}}<small>小布读取 {{.Calls}} 次 · 最近 {{.LastTool}} · {{.LastUse}}</small><br>{{end}}<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
 <form method="post"><input type="hidden" name="request" value="{{.ID}}">
-{{if eq $phase "pending"}}<button name="action" value="approve">同意</button><button class="minor" name="action" value="deny">拒绝</button>
+{{if eq $phase "pending"}}{{with .ApprovalBlock}}<p role="alert">{{.}}</p>{{else}}<button name="action" value="approve">同意</button>{{end}}<button class="minor" name="action" value="deny">拒绝</button>
 {{else if or (eq $phase "approved") (eq $phase "active")}}<button class="danger" name="action" value="withdraw">撤销授权</button>{{end}}</form></article>
 {{else}}<p>暂无申请。让 Agent 按使用指南登记目标设备和所需工具。</p>{{end}}</section>
 <section><h2>添加设备</h2><form method="post"><input name="id" required pattern="[a-z0-9_]{1,24}" aria-label="设备 ID" placeholder="设备 ID，例如 pixel9"><button name="action" value="add">生成配对凭据</button></form>

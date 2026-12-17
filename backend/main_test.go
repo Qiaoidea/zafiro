@@ -113,6 +113,13 @@ func TestApproval(t *testing.T) {
 	// A search-only grant cannot fetch bodies, accept extra keys or follow a new selection.
 	app := post("/access", `{"agent":"tester","device":"test","purpose":"sample","tools":["breeno_memory_search"]}`, "", 201)
 	id := field(app, "id")
+	// 保护：手机断线时保留申请并给出可操作提示，同一选区重连后可审批。
+	original, _ := devices.LoadAndDelete("test")
+	body := post("/devices/", "action=approve&request="+id, "", 409)
+	if !strings.Contains(body, "设备离线") || strings.Contains(body, `value="approve"`) || !strings.Contains(body, "?refresh=") || grants[id].State != "pending" {
+		t.Fatal("invalid offline approval state")
+	}
+	devices.Store("test", original)
 	post("/devices/", "action=approve&request="+id, "", 303)
 	token := field(post("/access/"+id+"/claim", "", field(app, "receipt"), 200), "token")
 	search := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"breeno_memory_search","arguments":{"query":"sample"}}}`

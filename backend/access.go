@@ -235,6 +235,19 @@ func claimAccess(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 403, fields{"state": phase})
 	}
 }
+func (g grant) ApprovalBlock() string {
+	if g.phase() != "pending" {
+		return "申请已处理、失效或选区已更换，请核对最新状态。"
+	}
+	if memoryTools(g.Tools) && scopeFor(g.Device, g.Tools) == "" {
+		return "设备离线，无法确认小布选区。请在手机上重新打开「注册到 JP」，保留原选区，待设备上线后刷新申请。"
+	}
+	if !supported(g.Device, g.Tools) {
+		return "本次注册未提供所申请的工具，请检查手机共享设置。"
+	}
+	return ""
+}
+
 func decide(id, action string) error {
 	g, ok := grants[id]
 	if !ok {
@@ -242,7 +255,7 @@ func decide(id, action string) error {
 	}
 	phase := g.phase()
 	switch {
-	case action == "approve" && phase == "pending" && supported(g.Device, g.Tools):
+	case action == "approve" && g.ApprovalBlock() == "":
 		g.State = "approved"
 		g.Until = time.Now().Add(24 * time.Hour).Unix()
 	case action == "deny" && phase == "pending":

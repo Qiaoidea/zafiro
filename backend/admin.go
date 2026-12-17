@@ -28,6 +28,7 @@ type row struct {
 	Seen   string
 }
 type screen struct {
+	Refresh       int64
 	Grants        []grant
 	Logged        bool
 	Code, Message string
@@ -51,7 +52,7 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 2048)
-	var data screen
+	data := screen{Refresh: time.Now().UnixNano()}
 	guard.Lock()
 	defer guard.Unlock()
 	for key, expiry := range sessions {
@@ -91,9 +92,16 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/devices/", 303)
 			return
 		case "approve", "deny", "withdraw":
-			if err := decide(r.PostFormValue("request"), r.PostFormValue("action")); err != nil {
-				http.Error(w, "申请已变化，请刷新后重试", 409)
-				return
+			requestID := r.PostFormValue("request")
+			if err := decide(requestID, action); err != nil {
+				data.Message = "操作未完成，请核对申请的最新状态。"
+				if action == "approve" {
+					if reason := grants[requestID].ApprovalBlock(); reason != "" {
+						data.Message = reason
+					}
+				}
+				w.WriteHeader(http.StatusConflict)
+				break
 			}
 			http.Redirect(w, r, "/devices/#agents", 303)
 			return
