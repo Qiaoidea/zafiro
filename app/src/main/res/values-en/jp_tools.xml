@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">Remote access to the phone or apps after approval. Disconnect JP to end access.</string>
+    <string name="jp_owner_title">Device access</string>
+    <string name="jp_owner_off">Register with JP first.</string>
+    <string name="jp_owner_refresh">Refresh requests</string>
+    <string name="jp_owner_info">Verify IDs and tools. Names are self-reported. Times show expiry. Grants last up to 24 hours.</string>
+    <string name="jp_owner_empty">No pending requests or grants</string>
+    <string name="jp_owner_pending">Pending</string>
+    <string name="jp_owner_active">Granted</string>
+    <string name="jp_owner_approve">Verify and approve</string>
+    <string name="jp_owner_deny">Deny</string>
+    <string name="jp_owner_revoke">Revoke</string>
+    <string name="jp_owner_lock">Set a screen lock or ask an administrator to approve.</string>
+    <string name="jp_owner_done">Updated</string>
+    <string name="jp_owner_error">State changed or connection failed. Refresh to check.</string>
 </resources>

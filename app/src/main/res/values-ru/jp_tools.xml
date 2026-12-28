@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">После одобрения доступ к телефону или приложениям до отключения JP.</string>
+    <string name="jp_owner_title">Доступ к устройству</string>
+    <string name="jp_owner_off">Сначала подключитесь к JP.</string>
+    <string name="jp_owner_refresh">Обновить</string>
+    <string name="jp_owner_info">Проверьте ID и инструменты. Имя указано заявителем. Показан срок действия. Максимум 24 часа.</string>
+    <string name="jp_owner_empty">Нет запросов и разрешений</string>
+    <string name="jp_owner_pending">Ожидает</string>
+    <string name="jp_owner_active">Разрешено</string>
+    <string name="jp_owner_approve">Подтвердить и разрешить</string>
+    <string name="jp_owner_deny">Отказать</string>
+    <string name="jp_owner_revoke">Отозвать</string>
+    <string name="jp_owner_lock">Настройте блокировку или обратитесь к администратору.</string>
+    <string name="jp_owner_done">Обновлено</string>
+    <string name="jp_owner_error">Статус изменился или ошибка связи. Обновите.</string>
 </resources>

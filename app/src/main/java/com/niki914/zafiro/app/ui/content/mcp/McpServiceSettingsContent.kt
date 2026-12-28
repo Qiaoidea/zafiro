@@ -117,6 +117,18 @@ fun McpServiceSettingsContent(
                 )
             }
             item { shape, standalone, _ ->
+                val context = androidx.compose.ui.platform.LocalContext.current
+                SettingsListItem(
+                    title = stringResource(R.string.jp_owner_title),
+                    shape = shape,
+                    isStandaloneCard = standalone,
+                    onClick = {
+                        context.startActivity(android.content.Intent(context,
+                            com.niki914.zafiro.app.JpRequestsActivity::class.java))
+                    },
+                )
+            }
+            item { shape, standalone, _ ->
                 val state = uiState.gateway
                 SettingToggleItem(
                     title = stringResource(R.string.mcp_gateway_toggle),

@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">JP 遠端權限，僅本次連線。核准後可存取主畫面或應用程式，斷線即取消。</string>
+    <string name="jp_owner_title">本機授權管理</string>
+    <string name="jp_owner_off">請先註冊到 JP。</string>
+    <string name="jp_owner_refresh">重新整理</string>
+    <string name="jp_owner_info">請核對編號與工具，名稱由申請者填寫。時間為截止時間，核准後最多有效 24 小時。</string>
+    <string name="jp_owner_empty">無申請或授權</string>
+    <string name="jp_owner_pending">待審核</string>
+    <string name="jp_owner_active">已授權</string>
+    <string name="jp_owner_approve">驗證並同意</string>
+    <string name="jp_owner_deny">拒絕</string>
+    <string name="jp_owner_revoke">撤銷授權</string>
+    <string name="jp_owner_lock">請設定螢幕鎖或由管理員核准。</string>
+    <string name="jp_owner_done">操作成功</string>
+    <string name="jp_owner_error">狀態已變更或連線失敗，請重新整理。</string>
 </resources>

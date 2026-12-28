@@ -43,16 +43,17 @@ var catalog = map[string]string{
 }
 
 type device struct {
-	selection string
-	pair      string
-	tools     []string
-	waiting   atomic.Bool
-	ready     atomic.Bool
-	seen      atomic.Int64
-	ws        *websocket.Conn
-	mu        sync.Mutex
-	replies   chan status
-	done      chan struct{}
+	ownerSession string
+	selection    string
+	pair         string
+	tools        []string
+	waiting      atomic.Bool
+	ready        atomic.Bool
+	seen         atomic.Int64
+	ws           *websocket.Conn
+	mu           sync.Mutex
+	replies      chan status
+	done         chan struct{}
 }
 
 var devices sync.Map
@@ -86,7 +87,12 @@ func connect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid selection", 400)
 		return
 	}
-	d := &device{selection: selection, tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
+	owner := r.Header.Get("X-Zafiro-Owner")
+	if owner != "" && !selectionID.MatchString(owner) {
+		http.Error(w, "invalid owner session", 400)
+		return
+	}
+	d := &device{ownerSession: owner, selection: selection, tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
 	up := websocket.Upgrader{HandshakeTimeout: 5 * time.Second}
 	c, err := up.Upgrade(w, r, nil)
 	if err != nil {
@@ -309,6 +315,8 @@ func main() {
 func routes() *http.ServeMux {
 	public := http.NewServeMux()
 	public.HandleFunc("GET /devices/register/{id}", connect)
+	public.HandleFunc("GET /devices/register/{id}/requests", ownerRequests)
+	public.HandleFunc("POST /devices/register/{id}/requests", ownerRequests)
 	public.HandleFunc("/devices/{$}", dashboard)
 	public.HandleFunc("POST /access", api(applyAccess))
 	public.HandleFunc("POST /access/{request}/claim", api(claimAccess))

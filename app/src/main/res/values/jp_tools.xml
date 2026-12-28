@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">JP 远程权限，仅本次连接。审批后可访问主屏或应用，断开即取消。</string>
+    <string name="jp_owner_title">本机授权管理</string>
+    <string name="jp_owner_off">请先开启「注册到 JP」。</string>
+    <string name="jp_owner_refresh">刷新申请</string>
+    <string name="jp_owner_info">核对申请编号和工具，申请者名称由对方填写。时间为截止时间，批准后最多有效 24 小时。</string>
+    <string name="jp_owner_empty">暂无待处理申请或有效授权</string>
+    <string name="jp_owner_pending">待审批</string>
+    <string name="jp_owner_active">已授权</string>
+    <string name="jp_owner_approve">验证身份并同意</string>
+    <string name="jp_owner_deny">拒绝</string>
+    <string name="jp_owner_revoke">撤销授权</string>
+    <string name="jp_owner_lock">请先设置锁屏密码，或由管理员审批。</string>
+    <string name="jp_owner_done">操作成功</string>
+    <string name="jp_owner_error">状态已变化或连接失败，请刷新核对。</string>
 </resources>

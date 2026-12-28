@@ -74,6 +74,9 @@
             android:authorities="${applicationId}.hookprovider"
             android:exported="true" />
 
+        <activity android:name=".JpRequestsActivity" android:exported="false"
+            android:label="@string/jp_owner_title" />
+
         <activity
             android:name=".BreenoSelectionActivity"
             android:exported="true"

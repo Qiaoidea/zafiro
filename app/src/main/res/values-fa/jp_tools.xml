@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">پس از تأیید، دسترسی از راه دور به گوشی یا برنامه‌ها تا قطع اتصال JP.</string>
+    <string name="jp_owner_title">دسترسی دستگاه</string>
+    <string name="jp_owner_off">ابتدا در JP ثبت کنید.</string>
+    <string name="jp_owner_refresh">تازه‌سازی</string>
+    <string name="jp_owner_info">شناسه و ابزارها را بررسی کنید. نام را متقاضی وارد کرده است. زمان انقضا نمایش داده شده است. حداکثر ۲۴ ساعت.</string>
+    <string name="jp_owner_empty">درخواست یا مجوزی نیست</string>
+    <string name="jp_owner_pending">در انتظار</string>
+    <string name="jp_owner_active">مجاز</string>
+    <string name="jp_owner_approve">تأیید هویت و پذیرش</string>
+    <string name="jp_owner_deny">رد</string>
+    <string name="jp_owner_revoke">لغو دسترسی</string>
+    <string name="jp_owner_lock">قفل صفحه تنظیم کنید یا از مدیر بخواهید.</string>
+    <string name="jp_owner_done">انجام شد</string>
+    <string name="jp_owner_error">وضعیت تغییر کرد یا اتصال ناموفق بود. تازه‌سازی کنید.</string>
 </resources>

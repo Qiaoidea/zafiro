@@ -26,6 +26,8 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Dns
 import okhttp3.Request
 import okhttp3.Response
@@ -79,6 +81,16 @@ internal object McpGatewayRegistrar {
         return """{"control":$result}"""
     }
 
+    @Volatile private var ownerRequest: ((String?, String?) -> String)? = null
+
+    suspend fun requests(id: String?, action: String?) = withContext(Dispatchers.IO) {
+        val handler = checkNotNull(ownerRequest)
+        check(state.value == GatewayState.On)
+        val result = handler(id, action)
+        check(ownerRequest === handler)
+        result
+    }
+
     fun toggle(enable: Boolean, pairing: String) {
         val before = state.value
         if (!enable) {
@@ -119,7 +131,9 @@ internal object McpGatewayRegistrar {
             val tools = mutableListOf("device_status", "identify_device")
             tools.addAll(permissions)
             if (epoch.isNotEmpty()) tools.addAll(com.niki914.zafiro.mcp.service.SelectedMemoryTools.descriptions.keys)
+            val owner = UUID.randomUUID().toString()
             val request = Request.Builder().url("wss://$HOST/devices/register/$id")
+                .header("X-Zafiro-Owner", owner)
                 .header("X-Zafiro-Tools", tools.joinToString(","))
                 .header("X-Zafiro-Selection", session)
                 .header("Authorization", "Bearer $key").build()
@@ -148,6 +162,19 @@ internal object McpGatewayRegistrar {
             }
             synchronized(BreenoSelection) {
                 check(epoch == BreenoSelection.scope())
+                ownerRequest = { grant, action ->
+                    val builder = Request.Builder().url("https://$HOST/devices/register/$id/requests")
+                        .header("X-Zafiro-Owner", owner)
+                        .header("Authorization", "Bearer $key")
+                    if (grant != null && action != null) {
+                        val body = buildJsonObject { put("id", grant); put("action", action) }
+                        builder.post(body.toString().toRequestBody("application/json".toMediaType()))
+                    }
+                    client.newCall(builder.build()).execute().use { response ->
+                        check(response.isSuccessful)
+                        checkNotNull(response.body).string()
+                    }
+                }
                 state.value = GatewayState.On
             }
             while (state.value == GatewayState.On) {
@@ -189,6 +216,7 @@ internal object McpGatewayRegistrar {
         } catch (_: Exception) {
             // Never log a URL, pairing credential or server-provided error.
         } finally {
+            ownerRequest = null
             socket?.cancel()
             stop.tryReceive()
             selected.value = emptySet()

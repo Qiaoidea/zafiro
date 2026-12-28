@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">承認後は端末やアプリに遠隔アクセスできます。JP 切断で解除。</string>
+    <string name="jp_owner_title">端末のアクセス管理</string>
+    <string name="jp_owner_off">先に JP に登録してください。</string>
+    <string name="jp_owner_refresh">更新</string>
+    <string name="jp_owner_info">申告名、ID とツールを確認。表示は期限です。許可は最大 24 時間です。</string>
+    <string name="jp_owner_empty">申請や許可はありません</string>
+    <string name="jp_owner_pending">申請中</string>
+    <string name="jp_owner_active">許可済み</string>
+    <string name="jp_owner_approve">本人確認して許可</string>
+    <string name="jp_owner_deny">拒否</string>
+    <string name="jp_owner_revoke">取り消す</string>
+    <string name="jp_owner_lock">画面ロックを設定するか管理者に依頼してください。</string>
+    <string name="jp_owner_done">更新しました</string>
+    <string name="jp_owner_error">状態変更または接続エラー。更新してください。</string>
 </resources>

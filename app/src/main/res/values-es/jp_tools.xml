@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">Acceso remoto al teléfono o apps tras aprobar. Desconecta JP para revocar.</string>
+    <string name="jp_owner_title">Acceso al dispositivo</string>
+    <string name="jp_owner_off">Regístrate primero en JP.</string>
+    <string name="jp_owner_refresh">Actualizar</string>
+    <string name="jp_owner_info">Verifica ID y herramientas. El nombre es autodeclarado. Se muestra el vencimiento. Máximo 24 h.</string>
+    <string name="jp_owner_empty">Sin solicitudes ni permisos</string>
+    <string name="jp_owner_pending">Pendiente</string>
+    <string name="jp_owner_active">Autorizado</string>
+    <string name="jp_owner_approve">Verificar y aprobar</string>
+    <string name="jp_owner_deny">Rechazar</string>
+    <string name="jp_owner_revoke">Revocar</string>
+    <string name="jp_owner_lock">Configura el bloqueo o pide aprobación al administrador.</string>
+    <string name="jp_owner_done">Actualizado</string>
+    <string name="jp_owner_error">Cambio de estado o error de conexión. Actualiza.</string>
 </resources>

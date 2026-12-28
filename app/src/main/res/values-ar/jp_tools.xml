@@ -1,3 +1,16 @@
 <resources>
     <string name="jp_session_warning">وصول عن بعد للهاتف أو التطبيقات بعد الموافقة حتى قطع اتصال JP.</string>
+    <string name="jp_owner_title">إدارة الوصول للجهاز</string>
+    <string name="jp_owner_off">سجل في JP أولا.</string>
+    <string name="jp_owner_refresh">تحديث</string>
+    <string name="jp_owner_info">تحقق من المعرف والأدوات. الاسم من مقدم الطلب. يظهر وقت الانتهاء. الإذن لمدة 24 ساعة كحد أقصى.</string>
+    <string name="jp_owner_empty">لا طلبات أو أذونات</string>
+    <string name="jp_owner_pending">قيد الانتظار</string>
+    <string name="jp_owner_active">مصرح</string>
+    <string name="jp_owner_approve">تحقق ووافق</string>
+    <string name="jp_owner_deny">رفض</string>
+    <string name="jp_owner_revoke">سحب الإذن</string>
+    <string name="jp_owner_lock">اضبط قفل الشاشة أو اطلب موافقة المسؤول.</string>
+    <string name="jp_owner_done">تم التحديث</string>
+    <string name="jp_owner_error">تغيرت الحالة أو فشل الاتصال. حدث القائمة.</string>
 </resources>
