@@ -22,7 +22,7 @@
     <img src="https://img.shields.io/badge/Ask-DeepWiki-2563EB?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyem0xIDE3aC0ydi0yaDJ2MnptMi4wNy03Ljc1bC0uOS45MkMxMy40NSAxMi45IDEzIDEzLjUgMTMgMTV2MWgtMnYtMWMwLTEuMS40NS0yLjEgMS4wNy0yLjczbDEuMi0xLjJjLjM3LS4zNi41OS0uODYuNTktMS40MSA0IDAtMS43OS0xLjc5LTQuMTRzLTMuOTUgMS41MS00LjA4IDMuNTloLTEuOTRDNS4yIDcgOC4yNCA1IDEyIDVzNi45OCAyLjggNyA2YzAgMS4xMy0uNDUgMi4xNi0xLjkzIDMuMjV6Ii8+PC9zdmc+&labelColor=1d4ed8" alt="Ask DeepWiki"/>
   </a>
   <br/>
-  <img src="https://img.shields.io/badge/Kotlin-113.9k-a503fc?logo=kotlin&logoColor=white&style=for-the-badge&labelColor=6b02a3" alt="kotlin lines"/>
+  <img src="https://img.shields.io/badge/Kotlin-115.3k-a503fc?logo=kotlin&logoColor=white&style=for-the-badge&labelColor=6b02a3" alt="kotlin lines"/>
   <a href="https://app.codacy.com/gh/niki914/zafiro/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade">
     <img src="https://img.shields.io/badge/Codacy-Grade%20A-50f270?style=for-the-badge&logo=codacy&logoColor=white&labelColor=07ab4e" alt="Codacy"/>
   </a>
@@ -106,6 +106,22 @@ https://github.com/user-attachments/assets/88f0217d-9543-417b-9641-4e5e78a05a30
 </table>
 
 </details>
+
+## 文档
+
+| 主题 | 说明 |
+|---|---|
+| [为什么是 Zafiro](https://github.com/niki914/zafiro/blob/main/docs/zh/why-zafiro.md) | 能力全景、方案对比与免 Root 到 Root 权限阶梯 |
+| [动态 Hook](https://github.com/niki914/zafiro/blob/main/docs/zh/ai-xposed-dynamic-hooks.md) | 在手机上编写、编译 DEX 并通过虚拟屏自测 Xposed / LSPosed 模块 |
+| [CodeMode 与上下文管理](https://github.com/niki914/zafiro/blob/main/docs/zh/codemode-token-optimization.md) | QuickJS 沙箱、工具折叠与 BM25 渐进发现降低 Token 消耗 |
+| [Phone-Use 与后台虚拟屏](https://github.com/niki914/zafiro/blob/main/docs/zh/virtual-display-phone-use.md) | 基于 Shizuku / Sui 的后台虚拟屏与语义树/截图双模自动操作 |
+| [双向 MCP](https://github.com/niki914/zafiro/blob/main/docs/zh/two-way-mcp.md) | 连接外部 MCP 服务，或把手机暴露为 MCP Server 给 Coding Agent |
+| [系统语音助手接管](https://github.com/niki914/zafiro/blob/main/docs/zh/voice-assistant-takeover.md) | 通过 LSPosed 接管小布助手与小爱同学，日常指令秒回原生 |
+| [Python、Shell、SSH 与 Skills](https://github.com/niki914/zafiro/blob/main/docs/zh/python-shell-ssh-skills.md) | 设备端 Python 3、Py-Meta-Tool、SSH 保活与技能系统 |
+| [日常交互与记忆](https://github.com/niki914/zafiro/blob/main/docs/zh/daily-workflow.md) | 全局划词快捷操作、快速提示词、树状对话分支与内置预览 |
+| [安全与隐私](https://github.com/niki914/zafiro/blob/main/docs/zh/security-and-privacy.md) | 发往模型前本地脱敏与 Shell 四态命令审批策略 |
+| [本地备份与换机迁移](https://github.com/niki914/zafiro/blob/main/docs/zh/backup-and-restore.md) | 单一 `.zafiro` 文件的 8 个备份分组与默认密钥剥离 |
+| [常见问题解答](https://github.com/niki914/zafiro/blob/main/docs/zh/faq.md) | 高频问题汇总（FAQ） |
 
 ## 社区
 
