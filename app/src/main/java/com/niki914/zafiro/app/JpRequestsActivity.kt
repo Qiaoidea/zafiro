@@ -28,6 +28,9 @@ import com.niki914.zafiro.repo.McpGatewayRegistrar
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import com.niki914.uikit.control.ZafiroSwitch
+import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -46,6 +49,12 @@ internal class JpRequestsModel : ViewModel() {
         private set
     var notice by mutableIntStateOf(0)
     var confirming: JpGrant? = null
+
+    fun register(enabled: Boolean) {
+        notice = 0
+        inbox = null
+        McpGatewayRegistrar.toggle(enabled, "")
+    }
 
     fun load(row: JpGrant? = null, action: String? = null) {
         if (busy || confirming != null) return
@@ -96,15 +105,19 @@ class JpRequestsActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (true) {
+                McpGatewayRegistrar.status.collectLatest { state ->
                     model.load()
-                    delay(8000)
+                    while (state == GatewayState.On) {
+                        delay(8000)
+                        model.load()
+                    }
                 }
             }
         }
         setContent {
             BaseTheme {
                 val state by McpGatewayRegistrar.status.collectAsState()
+                val tools by McpGatewayRegistrar.controls.collectAsState()
                 val inbox = model.inbox
                 val full = Modifier.fillMaxWidth()
                 LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(18.dp),
@@ -112,8 +125,25 @@ class JpRequestsActivity : ComponentActivity() {
                     item {
                         Text(stringResource(R.string.jp_owner_title), style = MaterialTheme.typography.headlineSmall)
                     }
+                    item {
+                        Row(full, verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.mcp_gateway_toggle), Modifier.weight(1f))
+                            ZafiroSwitch(state == GatewayState.On || state == GatewayState.Disconnecting,
+                                model::register, enabled = state != GatewayState.Connecting &&
+                                    state != GatewayState.Disconnecting)
+                        }
+                        if (tools.isNotEmpty()) Text(tools.joinToString())
+                    }
                     if (state != GatewayState.On) {
-                        item { Text(stringResource(R.string.jp_owner_off)) }
+                        item {
+                            Text(stringResource(when (state) {
+                                GatewayState.Failed -> R.string.mcp_gateway_failed
+                                GatewayState.Off -> R.string.jp_owner_off
+                                else -> R.string.mcp_gateway_busy
+                            }))
+                            ZafiroButton("← " + stringResource(R.string.ui_settings_mcp_service),
+                                { finish() }, full)
+                        }
                     } else {
                         item {
                             ZafiroButton(stringResource(R.string.jp_owner_refresh), { model.load() }, full,
