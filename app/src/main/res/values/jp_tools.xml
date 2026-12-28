@@ -1,0 +1,3 @@
+<resources>
+    <string name="jp_session_warning">JP 远程权限，仅本次连接。审批后可访问主屏或应用，断开即取消。</string>
+</resources>

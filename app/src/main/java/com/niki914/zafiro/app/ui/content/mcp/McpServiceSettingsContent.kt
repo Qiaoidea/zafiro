@@ -28,6 +28,7 @@ import com.niki914.uikit.infra.component.SettingsListPageContent
 import com.niki914.uikit.infra.nav.pageViewModel
 import com.niki914.zafiro.api.McpServiceStatus
 import com.niki914.zafiro.repo.GatewayState
+import com.niki914.zafiro.repo.McpGatewayRegistrar
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.helper.honestCopyToClipboard
 import com.niki914.zafiro.app.ui.settings.form.SettingControlledExpandableTextItem
@@ -47,6 +48,7 @@ private enum class McpServiceEditableField {
 fun McpServiceSettingsContent(
     viewModel: McpServiceSettingsViewModel = pageViewModel(),
 ) {
+    val jpTools by McpGatewayRegistrar.controls.collectAsState()
     val uiState by viewModel.uiStateFlow.collectAsState()
     val fieldController = rememberEditableDetailFieldController<McpServiceEditableField>(
         requestedFocusField = null,
@@ -132,6 +134,19 @@ fun McpServiceSettingsContent(
                     isStandaloneCard = standalone,
                     onCheckedChange = { viewModel.sendIntent(McpServiceSettingsIntent.ToggleGatewayRegistered(it)) },
                 )
+            }
+            McpGatewayRegistrar.controlLabels.forEach { (name, label) ->
+                item { shape, standalone, _ ->
+                    SettingToggleItem(
+                        title = stringResource(label) + " · " + name,
+                        description = stringResource(R.string.jp_session_warning),
+                        checked = name in jpTools,
+                        enabled = uiState.gateway == GatewayState.Off || uiState.gateway == GatewayState.Failed,
+                        shape = shape,
+                        isStandaloneCard = standalone,
+                        onCheckedChange = { McpGatewayRegistrar.selectTool(name, it) },
+                    )
+                }
             }
             item { shape, standalone, _ ->
                 SettingControlledExpandableTextItem(

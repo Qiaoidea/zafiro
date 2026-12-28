@@ -35,8 +35,8 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 {{range .Grants}}{{$phase := .Phase}}
 <article><div><b>{{.Agent}} → {{.Device}}</b> <span class="badge {{$phase}}">{{if eq $phase "pending"}}待审批{{else if eq $phase "approved"}}已批准 · 待领取{{else if eq $phase "active"}}使用中{{else if eq $phase "denied"}}已拒绝{{else if eq $phase "revoked"}}已撤销{{else}}已过期{{end}}</span>
 <p>{{.Purpose}}</p>
-{{if .Selection}}<p>只读 · 仅本次手机确认的选区 · 选区变化后需重新审批</p>{{end}}{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{end}}<br>
-{{if .Calls}}<small>小布读取 {{.Calls}} 次 · 最近 {{.LastTool}} · {{.LastUse}}</small><br>{{end}}<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
+{{if .Selection}}<p>本次授权仅限下列工具，屏幕操作可能改变设备内容，确认申请者和用途后再批准</p>{{end}}{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{end}}<br>
+{{if .Calls}}<small>工具调用 {{.Calls}} 次 · 最近 {{.LastTool}} · {{.LastUse}}</small><br>{{end}}<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
 <form method="post"><input type="hidden" name="request" value="{{.ID}}">
 {{if eq $phase "pending"}}{{with .ApprovalBlock}}<p role="alert">{{.}}</p>{{else}}<button name="action" value="approve">同意</button>{{end}}<button class="minor" name="action" value="deny">拒绝</button>
 {{else if or (eq $phase "approved") (eq $phase "active")}}<button class="danger" name="action" value="withdraw">撤销授权</button>{{end}}</form></article>

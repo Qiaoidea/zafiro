@@ -1,0 +1,3 @@
+<resources>
+    <string name="jp_session_warning">承認後は端末やアプリに遠隔アクセスできます。JP 切断で解除。</string>
+</resources>

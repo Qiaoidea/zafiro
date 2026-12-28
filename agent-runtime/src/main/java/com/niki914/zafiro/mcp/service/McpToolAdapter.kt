@@ -85,7 +85,7 @@ class McpToolAdapter(
                 description = tool.description,
                 inputSchema = schema,
             ) { request: CallToolRequest ->
-                executeTool(tool, request, screenSession)
+                executeTool(tool, request.arguments, screenSession)
             }
             registeredNames.add(tool.name)
         }
@@ -125,9 +125,16 @@ class McpToolAdapter(
         return server
     }
 
+    suspend fun gatewayCall(name: String, args: JsonObject, owner: String): String {
+        require(name in setOf("find_installed_apps", "open", "screens", "screenshot", "screen_operation"))
+        val tool = builtinRegistry.all().single { it.name == name }
+        val result = executeTool(tool, args, "jp:$owner")
+        return Json.encodeToString(CallToolResult.serializer(), result)
+    }
+
     private suspend fun executeTool(
         tool: BuiltinTool,
-        request: CallToolRequest,
+        arguments: JsonObject?,
         screenSession: String?,
     ): CallToolResult {
         // A null owner lets AppScreens enumerate all conversations. Unscoped clients get phone only.
@@ -137,7 +144,7 @@ class McpToolAdapter(
             else -> null
         }
         if (tool.name == "screens" && screenSession == null &&
-            request.arguments?.get("operation") != JsonPrimitive("list")
+            arguments?.get("operation") != JsonPrimitive("list")
         ) {
             return CallToolResult(
                 content = listOf(TextContent(text = "Use a private UUID v4 X-Zafiro-Screen-Session on loopback to open or close a screen.")),
@@ -145,8 +152,8 @@ class McpToolAdapter(
             )
         }
         return withContext(AgentTenantContext(tenantId, conversationId = owner)) {
-            val argsJson = request.arguments?.toString() ?: "{}"
-            Logger.i(LOG_TAG, "tool invoke start: ${tool.name} args=$argsJson")
+            val argsJson = arguments?.toString() ?: "{}"
+            Logger.i(LOG_TAG, "tool invoke start: ${tool.name}")
             val startTime = System.currentTimeMillis()
 
             try {
@@ -219,7 +226,7 @@ class McpToolAdapter(
         request: CallToolRequest,
     ): CallToolResult = withContext(AgentTenantContext(tenantId)) {
         val argsJson = request.arguments?.toString() ?: "{}"
-        Logger.i(LOG_TAG, "custom python tool invoke start: ${tool.name} args=$argsJson")
+        Logger.i(LOG_TAG, "custom python tool invoke start: ${tool.name}")
         val startTime = System.currentTimeMillis()
 
         runCatchingCancellable {

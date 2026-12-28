@@ -1,0 +1,3 @@
+<resources>
+    <string name="jp_session_warning">JP 遠端權限，僅本次連線。核准後可存取主畫面或應用程式，斷線即取消。</string>
+</resources>

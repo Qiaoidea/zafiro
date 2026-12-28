@@ -23,6 +23,7 @@ import (
 
 type fields = map[string]any
 type status struct {
+	Control    json.RawMessage `json:"control,omitempty"`
 	Selected   json.RawMessage `json:"selected,omitempty"`
 	Identified bool            `json:"identified,omitempty"`
 	Model      string          `json:"model"`
@@ -81,7 +82,7 @@ func connect(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	selection := r.Header.Get("X-Zafiro-Selection")
-	if memoryTools(tools) && !selectionID.MatchString(selection) || !memoryTools(tools) && selection != "" {
+	if scopedTools(tools) && !selectionID.MatchString(selection) || !scopedTools(tools) && selection != "" {
 		http.Error(w, "invalid selection", 400)
 		return
 	}
@@ -110,7 +111,7 @@ func connect(w http.ResponseWriter, r *http.Request) {
 	}
 	defer log.Print(id, " removed")
 	defer close(d.done)
-	c.SetReadLimit(512 * 1024)
+	c.SetReadLimit(5 * 1024 * 1024)
 	reset := func() { d.seen.Store(time.Now().Unix()); c.SetReadDeadline(time.Now().Add(40 * time.Second)) }
 	reset()
 	c.SetPingHandler(func(s string) error {
@@ -146,13 +147,17 @@ func (d *device) query(tool string, args fields, g grant) (status, error) {
 	defer d.mu.Unlock()
 	guard.Lock()
 	current := grants[g.ID]
-	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || (memoryTools(current.Tools) && current.Selection != d.selection) || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
+	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || (scopedTools(current.Tools) && current.Selection != d.selection) || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
 		guard.Unlock()
 		return status{}, fmt.Errorf("not authorized")
 	}
 	d.waiting.Store(true)
 	d.ws.SetWriteDeadline(time.Now().Add(3 * time.Second))
-	err := d.ws.WriteMessage(websocket.TextMessage, payload(tool, args))
+	body := payload(tool, args)
+	if controls[tool] != "" {
+		body, _ = json.Marshal(fields{"tool": tool, "arguments": args, "grant": g.ID})
+	}
+	err := d.ws.WriteMessage(websocket.TextMessage, body)
 	guard.Unlock()
 	if err != nil {
 		d.ws.Close()
@@ -160,6 +165,9 @@ func (d *device) query(tool string, args fields, g grant) (status, error) {
 	}
 	select {
 	case s := <-d.replies:
+		if controls[tool] != "" && len(s.Control) > 0 && s.Control[0] == '{' {
+			return s, nil
+		}
 		if strings.HasPrefix(tool, memoryPrefix) && len(s.Selected) > 0 && (s.Selected[0] == '{' || string(s.Selected) == "null") {
 			return s, nil
 		}
@@ -172,7 +180,7 @@ func (d *device) query(tool string, args fields, g grant) (status, error) {
 		return status{}, fmt.Errorf("invalid response")
 	case <-d.done:
 		return status{}, fmt.Errorf("disconnected")
-	case <-time.After(6 * time.Second):
+	case <-time.After(15 * time.Second):
 		d.ws.Close()
 		return status{}, fmt.Errorf("timeout")
 	}
@@ -239,9 +247,22 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 			response["error"] = fields{"code": -32000, "message": "Device offline"}
 			break
 		}
-		if strings.HasPrefix(name, memoryPrefix) && string(s.Selected) != "null" && !recordUse(g, name) {
+		if (controls[name] != "" || strings.HasPrefix(name, memoryPrefix) && string(s.Selected) != "null") && !recordUse(g, name) {
 			http.Error(w, "authorization or audit unavailable", 503)
 			return
+		}
+		if controls[name] != "" {
+			var out struct {
+				Content []fields `json:"content"`
+				IsError bool     `json:"isError"`
+			}
+			if json.Unmarshal(s.Control, &out) != nil || len(out.Content) == 0 {
+				response["error"] = fields{"code": -32001, "message": "Invalid tool response"}
+				break
+			}
+			result["content"] = out.Content
+			result["isError"] = out.IsError
+			break
 		}
 		data, _ := json.Marshal(s)
 		if strings.HasPrefix(name, memoryPrefix) {

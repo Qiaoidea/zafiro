@@ -1,6 +1,11 @@
 package com.niki914.zafiro.repo
 
 import android.os.SystemClock
+import com.niki914.zafiro.mcp.service.McpToolAdapter
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.UUID
 import android.widget.Toast
 import com.niki914.zafiro.app.R
 import kotlinx.coroutines.withContext
@@ -35,6 +40,44 @@ internal object McpGatewayRegistrar {
     val status = state.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stop = Channel<Unit>(Channel.CONFLATED)
+
+    val controlLabels = mapOf(
+        "find_installed_apps" to R.string.mcp_service_tool_find_installed_apps_title,
+        "open" to R.string.mcp_service_tool_open_title,
+        "screens" to R.string.mcp_service_tool_screens_title,
+        "screenshot" to R.string.mcp_service_tool_screenshot_title,
+        "screen_operation" to R.string.mcp_service_tool_screen_operation_title,
+    )
+    private val selected = MutableStateFlow(emptySet<String>())
+    val controls = selected.asStateFlow()
+
+    fun selectTool(name: String, enabled: Boolean) {
+        if (name !in controlLabels || state.value !in setOf(GatewayState.Off, GatewayState.Failed)) return
+        selected.value = if (enabled) selected.value + name else selected.value - name
+    }
+
+    private val adapter by lazy { McpToolAdapter() }
+    private suspend fun control(message: String, tools: Set<String>, session: String): String? {
+        val request = Json.parseToJsonElement(message).jsonObject
+        val tool = request["tool"]?.jsonPrimitive?.content ?: return null
+        if (tool !in tools) return null
+        val grant = request.getValue("grant").jsonPrimitive.content
+        require(grant.matches(Regex("[a-zA-Z0-9_-]{16}")))
+        val args = request.getValue("arguments").jsonObject
+        val failure = """{"isError":true,"content":[{"type":"text","text":"Tool unavailable or response too large"}]}"""
+        val result = runCatching {
+            check(state.value == GatewayState.On)
+            if (tool == "open") require(args.keys == setOf("screen", "kind", "package_name") &&
+                args.getValue("kind").jsonPrimitive.content == "global")
+            if (tool == "screens" && args["operation"]?.jsonPrimitive?.content == "open") {
+                require(args["kind"]?.jsonPrimitive?.content == "virtual_display")
+            }
+            if (tool == "screen_operation") require(args["operation"]?.jsonPrimitive?.content in
+                setOf("read", "tap", "long_click", "swipe", "set_text", "key"))
+            adapter.gatewayCall(tool, args, "$session:$grant")
+        }.getOrNull()?.takeIf { it.toByteArray().size <= 4 * 1024 * 1024 } ?: failure
+        return """{"control":$result}"""
+    }
 
     fun toggle(enable: Boolean, pairing: String) {
         val before = state.value
@@ -71,11 +114,14 @@ internal object McpGatewayRegistrar {
                     }
                 }).followRedirects(false).pingInterval(12, TimeUnit.SECONDS).build()
             val epoch = BreenoSelection.scope()
+            val permissions = selected.value
+            val session = if (permissions.isEmpty()) epoch else UUID.randomUUID().toString()
             val tools = mutableListOf("device_status", "identify_device")
+            tools.addAll(permissions)
             if (epoch.isNotEmpty()) tools.addAll(com.niki914.zafiro.mcp.service.SelectedMemoryTools.descriptions.keys)
             val request = Request.Builder().url("wss://$HOST/devices/register/$id")
                 .header("X-Zafiro-Tools", tools.joinToString(","))
-                .header("X-Zafiro-Selection", epoch)
+                .header("X-Zafiro-Selection", session)
                 .header("Authorization", "Bearer $key").build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -109,6 +155,14 @@ internal object McpGatewayRegistrar {
                     stop.onReceive { null }
                     events.onReceiveCatching { it.getOrNull() }
                 } ?: break
+                if (state.value == GatewayState.On && permissions.isNotEmpty() &&
+                    message.startsWith("{") && message.length <= 32768) {
+                    val reply = control(message, permissions, session)
+                    if (reply != null) {
+                        if (state.value == GatewayState.On) socket.send(reply)
+                        continue
+                    }
+                }
                 if (state.value == GatewayState.On && epoch.isNotEmpty() && message.startsWith("{") && message.length <= 4096) {
                     synchronized(BreenoSelection) {
                         if (state.value == GatewayState.On) socket.send(BreenoSelection.remote(epoch, message))
@@ -137,6 +191,7 @@ internal object McpGatewayRegistrar {
         } finally {
             socket?.cancel()
             stop.tryReceive()
+            selected.value = emptySet()
             state.value = if (state.value == GatewayState.Disconnecting) GatewayState.Off else GatewayState.Failed
         }
     }

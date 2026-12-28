@@ -56,7 +56,7 @@ func (g grant) phase() string {
 	if g.Pair == "" || g.Pair != pairHash(g.Device) {
 		return "revoked"
 	}
-	if memoryTools(g.Tools) {
+	if scopedTools(g.Tools) {
 		if g.Selection == "" {
 			return "revoked"
 		}
@@ -218,7 +218,7 @@ func claimAccess(w http.ResponseWriter, r *http.Request) {
 	case "pending":
 		jsonOut(w, 202, fields{"state": phase})
 	case "approved":
-		if memoryTools(g.Tools) && scopeFor(g.Device, g.Tools) != g.Selection {
+		if scopedTools(g.Tools) && scopeFor(g.Device, g.Tools) != g.Selection {
 			http.Error(w, "selection offline", 409)
 			return
 		}
@@ -239,7 +239,7 @@ func (g grant) ApprovalBlock() string {
 	if g.phase() != "pending" {
 		return "申请已处理、失效或选区已更换，请核对最新状态。"
 	}
-	if memoryTools(g.Tools) && scopeFor(g.Device, g.Tools) == "" {
+	if scopedTools(g.Tools) && scopeFor(g.Device, g.Tools) == "" {
 		return "设备离线，无法确认小布选区。请在手机上重新打开「注册到 JP」，保留原选区，待设备上线后刷新申请。"
 	}
 	if !supported(g.Device, g.Tools) {
@@ -298,7 +298,7 @@ func available(id string) []string {
 	return nil
 }
 func supported(id string, tools []string) bool {
-	if memoryTools(tools) && scopeFor(id, tools) == "" {
+	if scopedTools(tools) && scopeFor(id, tools) == "" {
 		return false
 	}
 	caps := available(id)

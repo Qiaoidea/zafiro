@@ -12,7 +12,7 @@ var selectionID = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89a
 
 func scopeFor(id string, tools []string) string {
 	for _, t := range tools {
-		if strings.HasPrefix(t, memoryPrefix) {
+		if strings.HasPrefix(t, memoryPrefix) || controls[t] != "" {
 			if v, ok := devices.Load(id); ok && v.(*device).ready.Load() {
 				return v.(*device).selection
 			}
@@ -22,9 +22,9 @@ func scopeFor(id string, tools []string) string {
 	return ""
 }
 
-func memoryTools(tools []string) bool {
+func scopedTools(tools []string) bool {
 	for _, t := range tools {
-		if strings.HasPrefix(t, memoryPrefix) {
+		if strings.HasPrefix(t, memoryPrefix) || controls[t] != "" {
 			return true
 		}
 	}
@@ -32,6 +32,9 @@ func memoryTools(tools []string) bool {
 }
 
 func inputSchema(tool string) fields {
+	if controls[tool] != "" {
+		return controlSchema(tool)
+	}
 	props := fields{}
 	schema := fields{"type": "object", "properties": props, "additionalProperties": false}
 	var key string
@@ -54,6 +57,9 @@ func inputSchema(tool string) fields {
 }
 
 func validInput(tool string, a fields) bool {
+	if controls[tool] != "" {
+		return validControl(tool, a)
+	}
 	if len(a) > 1 {
 		return false
 	}

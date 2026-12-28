@@ -60,7 +60,7 @@ func TestApproval(t *testing.T) {
 	mux := routes()
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+srv.URL[4:]+"/devices/register/test", http.Header{"Authorization": {"Bearer " + secret}, "X-Zafiro-Tools": {"device_status,identify_device,breeno_memory_search,breeno_memory_detail"}, "X-Zafiro-Selection": {"00000000-0000-4000-8000-000000000001"}})
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+srv.URL[4:]+"/devices/register/test", http.Header{"Authorization": {"Bearer " + secret}, "X-Zafiro-Tools": {"device_status,identify_device,breeno_memory_search,breeno_memory_detail,screens,screenshot"}, "X-Zafiro-Selection": {"00000000-0000-4000-8000-000000000001"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,6 +76,14 @@ func TestApproval(t *testing.T) {
 			}
 			if string(b) == `{"arguments":{"query":"sample"},"tool":"breeno_memory_search"}` {
 				ws.WriteJSON(fields{"selected": fields{"items": []string{"sample-id"}}})
+				continue
+			}
+			var call struct {
+				Grant, Tool string
+				Arguments   fields
+			}
+			if json.Unmarshal(b, &call) == nil && call.Tool == "screens" && call.Arguments["operation"] == "list" && len(call.Grant) == 16 {
+				ws.WriteJSON(fields{"control": fields{"content": []fields{{"type": "text", "text": "phone"}}}})
 				continue
 			}
 			if string(b) != "identify_device" {
@@ -134,11 +142,26 @@ func TestApproval(t *testing.T) {
 	if grants[id].Calls != 1 || grants[id].LastTool != "breeno_memory_search" {
 		t.Fatal("missing audit")
 	}
+	// A list grant must never authorize capture, another operation outside the schema or a new session.
+	req := post("/access", `{"agent":"reader","device":"test","purpose":"screen test","tools":["screens"]}`, "", 201)
+	gid := field(req, "id")
+	post("/devices/", "action=approve&request="+gid, "", 303)
+	key := field(post("/access/"+gid+"/claim", "", field(req, "receipt"), 200), "token")
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"screens","arguments":{"operation":"list"}}}`
+	if !strings.Contains(post("/mcp/test", list, key, 200), "phone") || grants[gid].Calls != 1 {
+		t.Fatal("missing screen result or audit")
+	}
+	for _, bad := range []string{strings.Replace(list, `"list"`, `"open","kind":"browser"`, 1), strings.Replace(list, `"screens","arguments":{"operation":"list"`, `"screenshot","arguments":{"screen":"phone"`, 1)} {
+		if !strings.Contains(post("/mcp/test", bad, key, 200), "-32602") {
+			t.Fatal("unexpected screen relay")
+		}
+	}
 	v, _ := devices.Load("test")
 	old := v.(*device)
 	changed := &device{pair: old.pair, tools: old.tools, selection: "00000000-0000-4000-8000-000000000002"}
 	changed.ready.Store(true)
 	devices.Store("test", changed)
+	post("/mcp/test", list, key, 401)
 	post("/mcp/test", search, token, 401)
 	if err := invalidatePrevious("test", changed); err != nil {
 		t.Fatal(err)
