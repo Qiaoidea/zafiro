@@ -2,6 +2,8 @@ package com.niki914.zafiro.app
 
 import android.app.KeyguardManager
 import android.os.Bundle
+import androidx.compose.material3.TextButton
+import com.niki914.uikit.textfield.ZafiroOutlinedTextField
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,8 +38,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
+internal data class JpEvent(val at: Long, val tool: String, val op: String, val result: String)
+
+@Serializable
 internal data class JpGrant(val id: String, val agent: String, val purpose: String,
-    val tools: List<String>, val state: String, val until: Long, val canApprove: Boolean)
+    val tools: List<String>, val state: String, val until: Long, val canApprove: Boolean,
+    val approvedBy: String = "", val changedBy: String = "", val history: List<JpEvent>? = null)
 
 @Serializable
 internal data class JpInbox(val device: String, val requests: List<JpGrant>)
@@ -49,6 +55,15 @@ internal class JpRequestsModel : ViewModel() {
         private set
     var notice by mutableIntStateOf(0)
     var confirming: JpGrant? = null
+
+    var seconds by mutableStateOf(McpGatewayRegistrar.windowSeconds.toString())
+        private set
+
+    fun changeWindow(value: String) {
+        if (value.length > 3 || value.any { !it.isDigit() }) return
+        seconds = value
+        value.toIntOrNull()?.takeIf { it in 5..300 }?.let { McpGatewayRegistrar.windowSeconds = it }
+    }
 
     fun register(enabled: Boolean) {
         notice = 0
@@ -100,6 +115,16 @@ class JpRequestsActivity : ComponentActivity() {
         verify.launch(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        McpGatewayRegistrar.managingAccess = true
+    }
+
+    override fun onStop() {
+        McpGatewayRegistrar.managingAccess = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -119,6 +144,8 @@ class JpRequestsActivity : ComponentActivity() {
                 val state by McpGatewayRegistrar.status.collectAsState()
                 val tools by McpGatewayRegistrar.controls.collectAsState()
                 val inbox = model.inbox
+                var agent by remember { mutableStateOf("") }
+                val editable = state == GatewayState.Off || state == GatewayState.Failed
                 val full = Modifier.fillMaxWidth()
                 LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -128,15 +155,22 @@ class JpRequestsActivity : ComponentActivity() {
                     item {
                         Row(full, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.mcp_gateway_toggle), Modifier.weight(1f))
-                            ZafiroSwitch(state == GatewayState.On || state == GatewayState.Disconnecting,
-                                model::register, enabled = state != GatewayState.Connecting &&
-                                    state != GatewayState.Disconnecting)
+                            ZafiroSwitch(!editable, model::register, enabled = state != GatewayState.Disconnecting &&
+                                (!editable || model.seconds.toIntOrNull() in 5..300))
                         }
                         if (tools.isNotEmpty()) Text(tools.joinToString())
                     }
                     if (state != GatewayState.On) {
                         item {
+                            Text(stringResource(R.string.jp_window))
+                            if (editable) {
+                                ZafiroOutlinedTextField(model.seconds, model::changeWindow, full, singleLine = true)
+                            } else Text(model.seconds + " s")
+                            if (state == GatewayState.Retrying) {
+                                ZafiroButton(stringResource(R.string.jp_now), McpGatewayRegistrar::retry, full)
+                            }
                             Text(stringResource(when (state) {
+                                GatewayState.Retrying -> R.string.jp_retrying
                                 GatewayState.Failed -> R.string.mcp_gateway_failed
                                 GatewayState.Off -> R.string.jp_owner_off
                                 else -> R.string.mcp_gateway_busy
@@ -155,23 +189,51 @@ class JpRequestsActivity : ComponentActivity() {
                                 Text(inbox.device + " · " + stringResource(R.string.jp_owner_info))
                                 if (inbox.requests.isEmpty()) Text(stringResource(R.string.jp_owner_empty))
                             }
-                            items(inbox.requests, key = { it.id }) { row ->
+                            item {
+                                ZafiroOutlinedTextField(agent, { agent = it }, full, singleLine = true,
+                                    placeholder = stringResource(R.string.jp_filter))
+                            }
+                            items(inbox.requests.filter { it.agent.contains(agent.trim(), ignoreCase = true) },
+                                key = { it.id }) { row ->
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     val pending = row.state == "pending"
-                                    Text(row.agent + " · " + stringResource(if (pending)
-                                        R.string.jp_owner_pending else R.string.jp_owner_active),
+                                    val active = row.state == "active" || row.state == "approved"
+                                    val label = when (row.state) {
+                                        "pending" -> R.string.jp_owner_pending
+                                        "approved" -> R.string.jp_approved
+                                        "active" -> R.string.jp_owner_active
+                                        "denied" -> R.string.jp_denied
+                                        "revoked" -> R.string.jp_revoked
+                                        else -> R.string.jp_expired
+                                    }
+                                    Text(row.agent + " · " + stringResource(label),
                                         style = MaterialTheme.typography.titleMedium)
+                                    if (row.approvedBy.isNotEmpty() || row.changedBy.isNotEmpty()) {
+                                        Text(stringResource(R.string.jp_origin, row.approvedBy.ifEmpty { "—" },
+                                            row.changedBy.ifEmpty { "—" }))
+                                    }
                                     Text(row.id + " · " + DateFormat.getDateTimeInstance().format(Date(row.until * 1000)))
                                     Text(row.purpose)
                                     row.tools.forEach { name ->
                                         val label = McpGatewayRegistrar.controlLabels[name]
                                         Text(if (label == null) name else stringResource(label) + " · " + name)
                                     }
+                                    val history = row.history.orEmpty()
+                                    if (history.isNotEmpty()) {
+                                        var expanded by remember { mutableStateOf(false) }
+                                        TextButton(onClick = { expanded = !expanded }) {
+                                            Text(stringResource(R.string.jp_history, history.size))
+                                        }
+                                        if (expanded) history.forEach { event ->
+                                            Text(DateFormat.getDateTimeInstance().format(Date(event.at * 1000)) +
+                                                " · " + event.tool + " " + event.op + " · " + event.result)
+                                        }
+                                    }
                                     if (pending) {
                                         ZafiroButton(stringResource(R.string.jp_owner_approve),
                                             { approve(row) }, full, enabled = row.canApprove && !model.busy)
                                     }
-                                    ZafiroButton(stringResource(if (pending) R.string.jp_owner_deny else R.string.jp_owner_revoke),
+                                    if (pending || active) ZafiroButton(stringResource(if (pending) R.string.jp_owner_deny else R.string.jp_owner_revoke),
                                         { model.load(row, if (pending) "deny" else "withdraw") }, full,
                                         enabled = !model.busy, containerColor = MaterialTheme.colorScheme.errorContainer,
                                         contentColor = MaterialTheme.colorScheme.onErrorContainer)

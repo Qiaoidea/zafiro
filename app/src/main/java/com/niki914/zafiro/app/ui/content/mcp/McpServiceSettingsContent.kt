@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.niki914.uikit.control.ZafiroSwitch
+import com.niki914.uikit.infra.component.settings.item.SettingCardItem
+import com.niki914.uikit.infra.component.settings.item.SettingExpandableSlot
+import com.niki914.uikit.infra.component.settings.item.SettingTrailingSlot
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +57,8 @@ private enum class McpServiceEditableField {
 fun McpServiceSettingsContent(
     viewModel: McpServiceSettingsViewModel = pageViewModel(),
 ) {
+    var jpExpanded by rememberSaveable { mutableStateOf(false) }
+    var pendingChange by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     val jpTools by McpGatewayRegistrar.controls.collectAsState()
     val uiState by viewModel.uiStateFlow.collectAsState()
     val fieldController = rememberEditableDetailFieldController<McpServiceEditableField>(
@@ -130,35 +141,46 @@ fun McpServiceSettingsContent(
             }
             item { shape, standalone, _ ->
                 val state = uiState.gateway
-                SettingToggleItem(
+                val editable = state == GatewayState.Off || state == GatewayState.Failed
+                val enabled = state != GatewayState.Disconnecting && state != GatewayState.Connecting
+                SettingCardItem(
                     title = stringResource(R.string.mcp_gateway_toggle),
-                    description = stringResource(when (state) {
+                    summary = stringResource(when (state) {
                         GatewayState.Connecting, GatewayState.Disconnecting -> R.string.mcp_gateway_busy
                         GatewayState.On -> R.string.mcp_gateway_on
+                        GatewayState.Retrying -> R.string.jp_retrying
                         GatewayState.Failed -> R.string.mcp_gateway_failed
                         GatewayState.Off -> R.string.mcp_gateway_off
                     }) + if (state == GatewayState.On && com.niki914.zafiro.repo.BreenoSelection.sharing()) {
                         " · " + stringResource(R.string.breeno_title)
                     } else "",
-                    checked = state == GatewayState.On || state == GatewayState.Disconnecting,
-                    enabled = state != GatewayState.Connecting && state != GatewayState.Disconnecting,
+                    isExpanded = jpExpanded,
+                    onExpandedChange = { jpExpanded = it },
                     shape = shape,
                     isStandaloneCard = standalone,
-                    onCheckedChange = { viewModel.sendIntent(McpServiceSettingsIntent.ToggleGatewayRegistered(it)) },
+                    trailingSlot = SettingTrailingSlot.Custom {
+                        Text("${jpTools.size}/${McpGatewayRegistrar.controlLabels.size} " +
+                            if (jpExpanded) "▴" else "▾")
+                        ZafiroSwitch(!editable, {
+                            viewModel.sendIntent(McpServiceSettingsIntent.ToggleGatewayRegistered(it))
+                        }, enabled = state != GatewayState.Disconnecting)
+                    },
+                    expandableSlot = SettingExpandableSlot.Custom {
+                        Text(stringResource(R.string.jp_remember), style = MaterialTheme.typography.bodySmall)
+                        McpGatewayRegistrar.controlLabels.forEach { (name, label) ->
+                            SettingToggleItem(
+                                title = stringResource(label),
+                                description = name,
+                                checked = name in jpTools,
+                                enabled = enabled,
+                                onCheckedChange = {
+                                    if (editable) McpGatewayRegistrar.selectTool(name, it)
+                                    else pendingChange = name to it
+                                },
+                            )
+                        }
+                    },
                 )
-            }
-            McpGatewayRegistrar.controlLabels.forEach { (name, label) ->
-                item { shape, standalone, _ ->
-                    SettingToggleItem(
-                        title = stringResource(label) + " · " + name,
-                        description = stringResource(R.string.jp_session_warning),
-                        checked = name in jpTools,
-                        enabled = uiState.gateway == GatewayState.Off || uiState.gateway == GatewayState.Failed,
-                        shape = shape,
-                        isStandaloneCard = standalone,
-                        onCheckedChange = { McpGatewayRegistrar.selectTool(name, it) },
-                    )
-                }
             }
             item { shape, standalone, _ ->
                 SettingControlledExpandableTextItem(
@@ -316,6 +338,22 @@ fun McpServiceSettingsContent(
                             checked
                         )
                     )
+                },
+            )
+        }
+
+        pendingChange?.let { (name, checked) ->
+            ZafiroConfirmationDialog(
+                visible = true,
+                title = stringResource(McpGatewayRegistrar.controlLabels.getValue(name)),
+                text = stringResource(R.string.jp_change),
+                negativeButtonText = stringResource(R.string.dialog_cancel),
+                positiveButtonText = stringResource(android.R.string.ok),
+                onDismissRequest = { pendingChange = null },
+                onNegativeClick = { pendingChange = null },
+                onPositiveClick = {
+                    McpGatewayRegistrar.selectTool(name, checked, disconnect = true)
+                    pendingChange = null
                 },
             )
         }

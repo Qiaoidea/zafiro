@@ -1,5 +1,6 @@
 <resources>
-    <string name="jp_session_warning">承認後は端末やアプリに遠隔アクセスできます。JP 切断で解除。</string>
+    <string name="jp_remember">この端末に選択を保存します。許可後は画面やアプリにアクセスできます。</string>
+    <string name="jp_change">変更すると JP を切断して保存します。再登録後に再承認が必要です。</string>
     <string name="jp_owner_title">端末のアクセス管理</string>
     <string name="jp_owner_off">先に JP に登録してください。</string>
     <string name="jp_owner_refresh">更新</string>
@@ -13,4 +14,14 @@
     <string name="jp_owner_lock">画面ロックを設定するか管理者に依頼してください。</string>
     <string name="jp_owner_done">更新しました</string>
     <string name="jp_owner_error">状態変更または接続エラー。更新してください。</string>
+    <string name="jp_retrying">再接続待ち</string>
+    <string name="jp_now">今すぐ再接続</string>
+    <string name="jp_window">再試行間隔と直近の利用の復元期間（5〜300 秒）。手動切断後は復元しません。</string>
+    <string name="jp_filter">利用者で絞り込み</string>
+    <string name="jp_approved">承認済み・受取待ち</string>
+    <string name="jp_denied">拒否済み</string>
+    <string name="jp_revoked">取消済み</string>
+    <string name="jp_expired">期限切れ</string>
+    <string name="jp_origin">承認 %1$s · 変更 %2$s</string>
+    <string name="jp_history">最近の呼び出し（%1$d）</string>
 </resources>

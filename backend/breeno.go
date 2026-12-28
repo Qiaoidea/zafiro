@@ -11,6 +11,9 @@ const memoryPrefix = "breeno_memory_"
 var selectionID = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
 func scopeFor(id string, tools []string) string {
+	if v, ok := devices.Load(id); ok && v.(*device).window > 0 && v.(*device).ready.Load() {
+		return v.(*device).selection
+	}
 	for _, t := range tools {
 		if strings.HasPrefix(t, memoryPrefix) || controls[t] != "" {
 			if v, ok := devices.Load(id); ok && v.(*device).ready.Load() {

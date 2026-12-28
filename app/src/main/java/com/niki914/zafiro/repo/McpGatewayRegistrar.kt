@@ -1,6 +1,13 @@
 package com.niki914.zafiro.repo
 
 import android.os.SystemClock
+import android.content.Context
+import android.content.SharedPreferences
+import com.niki914.xposed.api.util.LockState
+import com.niki914.zafiro.chat.agentic.ToolExecutionPreflight
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
 import com.niki914.zafiro.mcp.service.McpToolAdapter
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -34,7 +41,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
-enum class GatewayState { Off, Connecting, On, Disconnecting, Failed }
+enum class GatewayState { Off, Connecting, On, Retrying, Disconnecting, Failed }
 
 internal object McpGatewayRegistrar {
     private const val HOST = "zafiro.qiaoidea.site"
@@ -42,6 +49,23 @@ internal object McpGatewayRegistrar {
     val status = state.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stop = Channel<Unit>(Channel.CONFLATED)
+
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private lateinit var preferences: SharedPreferences
+    fun init(context: Context) {
+        preferences = context.getSharedPreferences("jp-connection", Context.MODE_PRIVATE)
+        selected.value = preferences.getStringSet("tools", emptySet()).orEmpty().intersect(controlLabels.keys)
+    }
+    var windowSeconds: Int
+        get() = preferences.getInt("seconds", 30).coerceIn(5, 300)
+        set(value) {
+            require(value in 5..300)
+            preferences.edit().putInt("seconds", value).apply()
+        }
+
+    fun retry() {
+        if (state.value == GatewayState.Retrying) wake.trySend(Unit)
+    }
 
     val controlLabels = mapOf(
         "find_installed_apps" to R.string.mcp_service_tool_find_installed_apps_title,
@@ -53,11 +77,19 @@ internal object McpGatewayRegistrar {
     private val selected = MutableStateFlow(emptySet<String>())
     val controls = selected.asStateFlow()
 
-    fun selectTool(name: String, enabled: Boolean) {
-        if (name !in controlLabels || state.value !in setOf(GatewayState.Off, GatewayState.Failed)) return
-        selected.value = if (enabled) selected.value + name else selected.value - name
+    fun selectTool(name: String, enabled: Boolean, disconnect: Boolean = false) {
+        if (name !in controlLabels || (name in selected.value) == enabled) return
+        if (state.value !in setOf(GatewayState.Off, GatewayState.Failed)) {
+            if (!disconnect) return
+            toggle(false, "")
+        }
+        val tools = if (enabled) selected.value + name else selected.value - name
+        preferences.edit().remove("resume").putStringSet("tools", tools).apply()
+        selected.value = tools
     }
 
+    @Volatile var managingAccess = false
+    private val preflight by lazy { ToolExecutionPreflight() }
     private val adapter by lazy { McpToolAdapter() }
     private suspend fun control(message: String, tools: Set<String>, session: String): String? {
         val request = Json.parseToJsonElement(message).jsonObject
@@ -76,11 +108,19 @@ internal object McpGatewayRegistrar {
             }
             if (tool == "screen_operation") require(args["operation"]?.jsonPrimitive?.content in
                 setOf("read", "tap", "long_click", "swipe", "set_text", "key"))
-            adapter.gatewayCall(tool, args, "$session:$grant")
+            val allowed = withTimeoutOrNull(9000) {
+                !managingAccess && LockState.isUnlocked() &&
+                    preflight.evaluate("$tool $args", "JP · $grant · $tool").allowed &&
+                    checkGrant?.invoke(grant, tool) == true && LockState.isUnlocked()
+            } == true
+            if (!allowed || managingAccess || state.value != GatewayState.On) {
+                """{"isError":true,"content":[{"type":"text","text":"Locked, managing permissions, denied, expired or confirmation unavailable"}]}"""
+            } else adapter.gatewayCall(tool, args, "$session:$grant")
         }.getOrNull()?.takeIf { it.toByteArray().size <= 4 * 1024 * 1024 } ?: failure
         return """{"control":$result}"""
     }
 
+    @Volatile private var checkGrant: ((String, String) -> Boolean)? = null
     @Volatile private var ownerRequest: ((String?, String?) -> String)? = null
 
     suspend fun requests(id: String?, action: String?) = withContext(Dispatchers.IO) {
@@ -94,16 +134,56 @@ internal object McpGatewayRegistrar {
     fun toggle(enable: Boolean, pairing: String) {
         val before = state.value
         if (!enable) {
-            if (state.compareAndSet(GatewayState.On, GatewayState.Disconnecting)) stop.trySend(Unit)
+            if (::preferences.isInitialized) preferences.edit().remove("resume").apply()
+            if (before == GatewayState.Off || before == GatewayState.Failed) return
+            state.update { if (it == GatewayState.Off || it == GatewayState.Failed) it else GatewayState.Disconnecting }
+            stop.trySend(Unit)
+            wake.trySend(Unit)
         } else if (before == GatewayState.Off || before == GatewayState.Failed) {
-            if (state.compareAndSet(before, GatewayState.Connecting)) scope.launch { runSession(pairing.trim()) }
+            if (state.compareAndSet(before, GatewayState.Connecting)) {
+                stop.tryReceive()
+                wake.tryReceive()
+                scope.launch { maintain(pairing.trim()) }
+            }
+        }
+    }
+
+    private suspend fun maintain(input: String) {
+        val epoch = BreenoSelection.scope()
+        val binding = epoch + ":" + selected.value.sorted().joinToString(",") + ":"
+        // Only remember a continuity ID. A manual restart must reselect the same tools.
+        val saved = preferences.getString("resume", null)
+        val session = if (input.isBlank() && saved != null && saved.startsWith(binding)) {
+            saved.removePrefix(binding)
+        } else UUID.randomUUID().toString()
+        val seconds = windowSeconds
+        var connected = false
+        var firstRetry = true
+        try {
+            while (currentCoroutineContext().isActive && state.value != GatewayState.Disconnecting) {
+                if (epoch != BreenoSelection.scope()) break
+                runSession(if (connected) "" else input, session, epoch, seconds)
+                if (state.value == GatewayState.On) {
+                    connected = true
+                    firstRetry = true
+                }
+                if (!connected || state.value == GatewayState.Disconnecting) break
+                if (!state.compareAndSet(GatewayState.On, GatewayState.Retrying) &&
+                    !state.compareAndSet(GatewayState.Connecting, GatewayState.Retrying)) break
+                // One prompt retry keeps a recent grant inside its window after a short drop.
+                withTimeoutOrNull(if (firstRetry) 1000L else seconds * 1000L) { wake.receive() }
+                firstRetry = false
+                if (!state.compareAndSet(GatewayState.Retrying, GatewayState.Connecting)) break
+            }
+        } finally {
+            state.update { if (it == GatewayState.Disconnecting) GatewayState.Off else GatewayState.Failed }
         }
     }
 
     internal fun allows(message: String, status: GatewayState) =
         status == GatewayState.On && (message == "device_status" || message == "identify_device")
 
-    private suspend fun runSession(input: String) {
+    private suspend fun runSession(input: String, session: String, epoch: String, seconds: Int) {
         var socket: WebSocket? = null
         val events = Channel<String>(8)
         try {
@@ -125,9 +205,7 @@ internal object McpGatewayRegistrar {
                         return listOf(address)
                     }
                 }).followRedirects(false).pingInterval(12, TimeUnit.SECONDS).build()
-            val epoch = BreenoSelection.scope()
             val permissions = selected.value
-            val session = if (permissions.isEmpty()) epoch else UUID.randomUUID().toString()
             val tools = mutableListOf("device_status", "identify_device")
             tools.addAll(permissions)
             if (epoch.isNotEmpty()) tools.addAll(com.niki914.zafiro.mcp.service.SelectedMemoryTools.descriptions.keys)
@@ -136,6 +214,7 @@ internal object McpGatewayRegistrar {
                 .header("X-Zafiro-Owner", owner)
                 .header("X-Zafiro-Tools", tools.joinToString(","))
                 .header("X-Zafiro-Selection", session)
+                .header("X-Zafiro-Window", seconds.toString())
                 .header("Authorization", "Bearer $key").build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -162,20 +241,25 @@ internal object McpGatewayRegistrar {
             }
             synchronized(BreenoSelection) {
                 check(epoch == BreenoSelection.scope())
-                ownerRequest = { grant, action ->
+                fun ownerCall(grant: String?, action: String?, tool: String? = null): String {
                     val builder = Request.Builder().url("https://$HOST/devices/register/$id/requests")
                         .header("X-Zafiro-Owner", owner)
                         .header("Authorization", "Bearer $key")
                     if (grant != null && action != null) {
-                        val body = buildJsonObject { put("id", grant); put("action", action) }
+                        val body = buildJsonObject { put("id", grant); put("action", action); if (tool != null) put("tool", tool) }
                         builder.post(body.toString().toRequestBody("application/json".toMediaType()))
                     }
-                    client.newCall(builder.build()).execute().use { response ->
+                    return client.newCall(builder.build()).apply { timeout().timeout(4, TimeUnit.SECONDS) }.execute().use { response ->
                         check(response.isSuccessful)
                         checkNotNull(response.body).string()
                     }
                 }
-                state.value = GatewayState.On
+                ownerRequest = { grant, action -> ownerCall(grant, action) }
+                checkGrant = { grant, tool -> Json.parseToJsonElement(ownerCall(grant, "check", tool))
+                    .jsonObject["allowed"]?.jsonPrimitive?.content == "true" }
+                check(state.compareAndSet(GatewayState.Connecting, GatewayState.On))
+                preferences.edit().putString("resume", epoch + ":" + permissions.sorted().joinToString(",") + ":" + session).apply()
+                if (state.value != GatewayState.On) preferences.edit().remove("resume").apply()
             }
             while (state.value == GatewayState.On) {
                 val message = select<String?> {
@@ -217,10 +301,9 @@ internal object McpGatewayRegistrar {
             // Never log a URL, pairing credential or server-provided error.
         } finally {
             ownerRequest = null
-            socket?.cancel()
-            stop.tryReceive()
-            selected.value = emptySet()
-            state.value = if (state.value == GatewayState.Disconnecting) GatewayState.Off else GatewayState.Failed
+            checkGrant = null
+            if (state.value == GatewayState.Disconnecting) socket?.close(4001, "stop")
+            else socket?.cancel()
         }
     }
 }

@@ -1,5 +1,6 @@
 <resources>
-    <string name="jp_session_warning">پس از تأیید، دسترسی از راه دور به گوشی یا برنامه‌ها تا قطع اتصال JP.</string>
+    <string name="jp_remember">انتخاب در دستگاه ذخیره می‌شود. تأیید دسترسی به صفحه یا برنامه‌ها را می‌دهد.</string>
+    <string name="jp_change">تغییر، JP را قطع و انتخاب را ذخیره می‌کند. دوباره ثبت و تأیید کنید.</string>
     <string name="jp_owner_title">دسترسی دستگاه</string>
     <string name="jp_owner_off">ابتدا در JP ثبت کنید.</string>
     <string name="jp_owner_refresh">تازه‌سازی</string>
@@ -13,4 +14,14 @@
     <string name="jp_owner_lock">قفل صفحه تنظیم کنید یا از مدیر بخواهید.</string>
     <string name="jp_owner_done">انجام شد</string>
     <string name="jp_owner_error">وضعیت تغییر کرد یا اتصال ناموفق بود. تازه‌سازی کنید.</string>
+    <string name="jp_retrying">انتظار برای اتصال</string>
+    <string name="jp_now">اتصال مجدد</string>
+    <string name="jp_window">فاصله و بازه بازیابی (۵–۳۰۰ ثانیه). قطع دستی بدون بازیابی.</string>
+    <string name="jp_filter">فیلتر عامل</string>
+    <string name="jp_approved">منتظر دریافت</string>
+    <string name="jp_denied">رد شده</string>
+    <string name="jp_revoked">لغو شده</string>
+    <string name="jp_expired">منقضی</string>
+    <string name="jp_origin">تأیید %1$s · تغییر %2$s</string>
+    <string name="jp_history">فراخوانی (%1$d)</string>
 </resources>

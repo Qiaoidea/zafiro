@@ -24,6 +24,19 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 <nav aria-label="接入文档"><a href="/quickstart" target="_blank" rel="noopener">快速接入指南 ↗</a><a href="/quickstart.md" target="_blank" rel="noopener">注册说明 .md</a><a href="/agent-guide" target="_blank" rel="noopener">Agent 使用指南 ↗</a><a href="/agent-guide.md" target="_blank" rel="noopener">Agent 使用指南 .md</a></nav>
 {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
 {{if .Logged}}
+<script nonce="{{.Nonce}}">
+// Keep pairing codes, open histories and focused approval forms intact.
+setInterval(async () => {
+  const box = document.getElementById('agents');
+  if (!box || document.hidden || box.matches(':focus-within') || box.querySelector('details[open]')) return;
+  try {
+    const res = await fetch('/devices/', {cache:'no-store',redirect:'error'});
+    if (!res.ok) return;
+    const next = new DOMParser().parseFromString(await res.text(),'text/html').getElementById('agents');
+    if (next && !box.matches(':focus-within') && !box.querySelector('details[open]')) box.replaceWith(next);
+  } catch { /* The manual refresh link remains available. */ }
+}, 8000);
+</script>
 <section id="providers"><div class="panel"><h2>能力提供方 · {{len .Devices}}</h2><a href="#agents">查看使用方 ↓</a><a href="/devices/">刷新</a></div>
 <p>在线设备可响应请求。离线时展示上次注册的能力，暂停调用。</p>
 {{range .Devices}}<article><div><b>{{.ID}}</b><br>{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{else}}<small>等待首次注册</small>{{end}}</div>{{if .Online}}<strong>● 在线</strong><small>最近心跳 {{.Seen}}</small>{{else}}<small>离线</small>{{end}}
@@ -36,6 +49,8 @@ p{margin:8px 0} details{margin:12px 0}summary{cursor:pointer;color:#00685b}
 <article><div><b>{{.Agent}} → {{.Device}}</b> <span class="badge {{$phase}}">{{if eq $phase "pending"}}待审批{{else if eq $phase "approved"}}已批准 · 待领取{{else if eq $phase "active"}}使用中{{else if eq $phase "denied"}}已拒绝{{else if eq $phase "revoked"}}已撤销{{else}}已过期{{end}}</span>
 <p>{{.Purpose}}</p>
 {{if .Selection}}<p>本次授权仅限下列工具，屏幕操作可能改变设备内容，确认申请者和用途后再批准</p>{{end}}{{range .Tools}}<span class="badge">{{toolLabel .}} · {{.}}</span>{{end}}<br>
+{{if .ChangedBy}}<small>批准来源 {{.ApprovedBy}} · 最近变更 {{.ChangedBy}}</small><br>{{end}}
+{{if .History}}<details><summary>最近调用（最多 30 条）</summary>{{range .History}}<small>{{.When}} · {{.Tool}} {{.Op}} · {{.Result}}</small><br>{{end}}</details>{{end}}
 {{if .Calls}}<small>工具调用 {{.Calls}} 次 · 最近 {{.LastTool}} · {{.LastUse}}</small><br>{{end}}<small>申请编号 {{.ID}} · 截止 {{.Deadline}}</small></div>
 <form method="post"><input type="hidden" name="request" value="{{.ID}}">
 {{if eq $phase "pending"}}{{with .ApprovalBlock}}<p role="alert">{{.}}</p>{{else}}<button name="action" value="approve">同意</button>{{end}}<button class="minor" name="action" value="deny">拒绝</button>

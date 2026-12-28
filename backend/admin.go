@@ -28,6 +28,7 @@ type row struct {
 	Seen   string
 }
 type screen struct {
+	Nonce         string
 	Refresh       int64
 	Grants        []grant
 	Logged        bool
@@ -44,15 +45,16 @@ func randomKey() string {
 }
 
 func dashboard(w http.ResponseWriter, r *http.Request) {
+	nonce := randomKey()
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("Origin") != "https://device.qiaoidea.site") {
 		http.Error(w, "Forbidden", 403)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 2048)
-	data := screen{Refresh: time.Now().UnixNano()}
+	data := screen{Nonce: nonce, Refresh: time.Now().UnixNano()}
 	guard.Lock()
 	defer guard.Unlock()
 	for key, expiry := range sessions {

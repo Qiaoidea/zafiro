@@ -2,6 +2,7 @@ package com.niki914.zafiro.app
 
 import android.app.Application
 import com.niki914.zafiro.repo.BreenoSelection
+import com.niki914.zafiro.repo.McpGatewayRegistrar
 import com.niki914.zafiro.mcp.service.McpToolAdapter
 import android.content.ComponentName
 import com.niki914.xsettings.XSettings
@@ -64,6 +65,7 @@ object AppServices {
 
         installService<DeviceStateProvider>(AndroidDeviceStateProvider(application))
 
+        McpGatewayRegistrar.init(application)
         BreenoSelection.init(application.noBackupFilesDir)
         installService<McpService>(
             McpServiceImpl(

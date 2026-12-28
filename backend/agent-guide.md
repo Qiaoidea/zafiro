@@ -41,7 +41,7 @@ rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"device_status","arguments":{}}}'
 ```
 
-只调用列表中的工具。device_status 返回型号、Android SDK 和开机毫秒数。identify_device 无参数，返回 identified 表示设备已处理提示请求。检查响应中的 error。401 请检查令牌和目标设备，503 请让设备端检查开关。仅基础状态和识别权限可在原配对重连时恢复，解绑后必须重新申请。
+只调用列表中的工具。device_status 返回型号、Android SDK 和开机毫秒数。identify_device 无参数，返回 identified 表示设备已处理提示请求。检查响应中的 error。401 请检查令牌和目标设备，503 请让设备端检查开关。短暂掉线后的恢复条件见设备注册指南，解绑后必须重新申请。
 
 [设备注册指南](https://device.qiaoidea.site/quickstart)
 
@@ -117,7 +117,7 @@ qem-cli breeno review
 
 ## 手机工具申请与调用
 
-按第 1 步申请时将 tools 替换为需要的工具数组，例如 `["screens","screen_operation"]`。每次重连涉及手机操作的授权都要重新申请。批准后先核对 tools/list。仅使用已获批工具，设备系统权限不足时请用户处理。
+按第 1 步申请时将 tools 替换为需要的工具数组，例如 `["screens","screen_operation"]`。主动断开后必须重新申请。意外掉线后可用 tools/list 核对原授权，不能自动重放操作。批准后先核对 tools/list。仅使用已获批工具，设备系统权限不足时请用户处理。
 
 | 工具 | 参数示例 | 范围 |
 |---|---|---|

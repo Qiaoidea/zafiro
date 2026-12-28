@@ -17,7 +17,19 @@ import (
 )
 
 // All changes are serialized by guard. Only hashes of receipts and tokens reach disk.
+type toolEvent struct {
+	At     int64  `json:"at"`
+	Tool   string `json:"tool"`
+	Op     string `json:"op"`
+	Result string `json:"result"`
+}
+
+func (e toolEvent) When() string { return time.Unix(e.At, 0).UTC().Format("01-02 15:04:05 UTC") }
+
 type grant struct {
+	History                                                 []toolEvent
+	LastSuccess                                             int64
+	ApprovedBy, ChangedBy                                   string
 	LastCall                                                int64
 	LastTool                                                string
 	Calls                                                   uint64
@@ -56,7 +68,7 @@ func (g grant) phase() string {
 	if g.Pair == "" || g.Pair != pairHash(g.Device) {
 		return "revoked"
 	}
-	if scopedTools(g.Tools) {
+	if scopedTools(g.Tools) || g.Selection != "" {
 		if g.Selection == "" {
 			return "revoked"
 		}
@@ -68,24 +80,48 @@ func (g grant) phase() string {
 }
 func (g grant) LastUse() string { return time.Unix(g.LastCall, 0).UTC().Format("01-02 15:04 UTC") }
 
-func recordUse(g grant, tool string) bool {
+func recordUse(g grant, tool, op, result string) bool {
 	guard.Lock()
 	defer guard.Unlock()
-	current := grants[g.ID]
-	if current.phase() != "active" || current.Token != g.Token {
+	current, ok := grants[g.ID]
+	if !ok || current.Pair != g.Pair {
 		return false
 	}
+	now := time.Now()
 	current.Calls++
 	current.LastTool = tool
-	current.LastCall = time.Now().Unix()
+	current.LastCall = now.Unix()
+	if result == "ok" && current.Token == g.Token && current.Selection == g.Selection {
+		current.LastSuccess = now.UnixMilli()
+	}
+	current.History = append([]toolEvent{{now.Unix(), tool, op, result}}, current.History...)
+	if len(current.History) > 30 {
+		current.History = current.History[:30]
+	}
 	return saveGrant(current) == nil
+}
+
+func canResume(g grant, d *device, now int64) bool {
+	if d.window == 0 || g.State != "active" || g.Token == "" || g.Until*1000 <= now || g.Pair != d.pair || g.Selection == "" || g.Selection != d.selection || g.LastSuccess <= 0 || now < g.LastSuccess || now-g.LastSuccess > d.window*1000 {
+		return false
+	}
+	for _, t := range g.Tools {
+		if !slices.Contains(d.tools, t) {
+			return false
+		}
+	}
+	return true
 }
 
 func invalidatePrevious(id string, d *device) error {
 	guard.Lock()
 	defer guard.Unlock()
 	for _, g := range grants {
-		if g.Device == id && g.Pair == d.pair && g.Selection != "" && g.Selection != d.selection && (g.State == "pending" || g.State == "active" || g.State == "approved") {
+		if g.Device == id && g.Pair == d.pair && (d.window > 0 || g.Selection != "" && g.Selection != d.selection) && (g.State == "pending" || g.State == "active" || g.State == "approved") {
+			if canResume(g, d, time.Now().UnixMilli()) {
+				continue
+			}
+			g.ChangedBy = "session"
 			g.State = "revoked"
 			g.Token = ""
 			if err := saveGrant(g); err != nil {
@@ -218,7 +254,7 @@ func claimAccess(w http.ResponseWriter, r *http.Request) {
 	case "pending":
 		jsonOut(w, 202, fields{"state": phase})
 	case "approved":
-		if scopedTools(g.Tools) && scopeFor(g.Device, g.Tools) != g.Selection {
+		if (g.Selection != "" || scopedTools(g.Tools)) && scopeFor(g.Device, g.Tools) != g.Selection {
 			http.Error(w, "selection offline", 409)
 			return
 		}
@@ -239,8 +275,8 @@ func (g grant) ApprovalBlock() string {
 	if g.phase() != "pending" {
 		return "申请已处理、失效或选区已更换，请核对最新状态。"
 	}
-	if scopedTools(g.Tools) && scopeFor(g.Device, g.Tools) == "" {
-		return "设备离线，无法确认小布选区。请在手机上重新打开「注册到 JP」，保留原选区，待设备上线后刷新申请。"
+	if (g.Selection != "" || scopedTools(g.Tools)) && scopeFor(g.Device, g.Tools) == "" {
+		return "设备离线，请核对注册状态，重连后刷新并检查是否需要重新申请。"
 	}
 	if !supported(g.Device, g.Tools) {
 		return "本次注册未提供所申请的工具，请检查手机共享设置。"
@@ -248,15 +284,18 @@ func (g grant) ApprovalBlock() string {
 	return ""
 }
 
-func decide(id, action string) error {
+func decide(id, action string) error { return decideBy(id, action, "admin") }
+func decideBy(id, action, actor string) error {
 	g, ok := grants[id]
 	if !ok {
 		return errors.New("unknown request")
 	}
 	phase := g.phase()
+	g.ChangedBy = actor
 	switch {
 	case action == "approve" && g.ApprovalBlock() == "":
 		g.State = "approved"
+		g.ApprovedBy = actor
 		g.Until = time.Now().Add(24 * time.Hour).Unix()
 	case action == "deny" && phase == "pending":
 		g.State = "denied"
@@ -298,6 +337,13 @@ func available(id string) []string {
 	return nil
 }
 func supported(id string, tools []string) bool {
+	if _, ok := devices.Load(id); !ok {
+		var known struct{ Window int64 }
+		raw, _ := os.ReadFile(filepath.Join(stateDir, "caps-"+id))
+		if json.Unmarshal(raw, &known) == nil && known.Window > 0 {
+			return false
+		}
+	}
 	if scopedTools(tools) && scopeFor(id, tools) == "" {
 		return false
 	}

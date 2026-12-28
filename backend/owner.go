@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"slices"
 	"sort"
 )
 
@@ -25,7 +26,7 @@ func ownerRequests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "POST" {
-		var op struct{ ID, Action string }
+		var op struct{ ID, Action, Tool string }
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 512)).Decode(&op) != nil {
 			http.Error(w, "invalid request", 400)
 			return
@@ -35,7 +36,15 @@ func ownerRequests(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "unknown request", 404)
 			return
 		}
-		if decide(op.ID, op.Action) != nil {
+		if op.Action == "check" {
+			if g.phase() != "active" || g.Selection != d.selection || !slices.Contains(g.Tools, op.Tool) || !slices.Contains(d.tools, op.Tool) {
+				http.Error(w, "not authorized", 403)
+				return
+			}
+			jsonOut(w, 200, fields{"allowed": true})
+			return
+		}
+		if decideBy(op.ID, op.Action, "phone") != nil {
 			http.Error(w, "refresh required", 409)
 			return
 		}
@@ -47,10 +56,16 @@ func ownerRequests(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		phase := g.phase()
-		if phase != "pending" && phase != "approved" && phase != "active" {
+		if d.window == 0 && phase != "pending" && phase != "approved" && phase != "active" {
 			continue
 		}
-		rows = append(rows, fields{"id": g.ID, "agent": g.Agent, "purpose": g.Purpose, "tools": g.Tools, "state": phase, "until": g.Until, "canApprove": phase == "pending" && g.ApprovalBlock() == ""})
+		row := fields{"id": g.ID, "agent": g.Agent, "purpose": g.Purpose, "tools": g.Tools, "state": phase, "until": g.Until, "canApprove": phase == "pending" && g.ApprovalBlock() == ""}
+		if d.window > 0 {
+			row["approvedBy"] = g.ApprovedBy
+			row["changedBy"] = g.ChangedBy
+			row["history"] = g.History
+		}
+		rows = append(rows, row)
 	}
 	sort.Slice(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]

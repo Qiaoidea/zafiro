@@ -1,5 +1,6 @@
 <resources>
-    <string name="jp_session_warning">JP 遠端權限，僅本次連線。核准後可存取主畫面或應用程式，斷線即取消。</string>
+    <string name="jp_remember">每次註冊沿用本機選擇。核准後可存取主畫面或應用程式。</string>
+    <string name="jp_change">變更將斷開 JP 並儲存選擇。重新註冊後需再次核准。</string>
     <string name="jp_owner_title">本機授權管理</string>
     <string name="jp_owner_off">請先註冊到 JP。</string>
     <string name="jp_owner_refresh">重新整理</string>
@@ -13,4 +14,14 @@
     <string name="jp_owner_lock">請設定螢幕鎖或由管理員核准。</string>
     <string name="jp_owner_done">操作成功</string>
     <string name="jp_owner_error">狀態已變更或連線失敗，請重新整理。</string>
+    <string name="jp_retrying">連線中斷，等待重試</string>
+    <string name="jp_now">立即重連</string>
+    <string name="jp_window">重試間隔與近期成功呼叫的恢復時間（5–300 秒）。手動關閉後不恢復。</string>
+    <string name="jp_filter">依使用者篩選</string>
+    <string name="jp_approved">已批准，待領取</string>
+    <string name="jp_denied">已拒絕</string>
+    <string name="jp_revoked">已撤銷</string>
+    <string name="jp_expired">已過期</string>
+    <string name="jp_origin">批准來源 %1$s · 最近變更 %2$s</string>
+    <string name="jp_history">最近呼叫（%1$d）</string>
 </resources>

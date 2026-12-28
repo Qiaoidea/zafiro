@@ -139,7 +139,7 @@ func TestApproval(t *testing.T) {
 			t.Fatal("unexpected tool relay")
 		}
 	}
-	if grants[id].Calls != 1 || grants[id].LastTool != "breeno_memory_search" {
+	if grants[id].Calls != 3 || grants[id].History[0].Result != "denied" || grants[id].History[1].Result != "denied" || grants[id].History[2].Tool != "breeno_memory_search" || grants[id].History[2].Result != "ok" {
 		t.Fatal("missing audit")
 	}
 	// A list grant must never authorize capture, another operation outside the schema or a new session.

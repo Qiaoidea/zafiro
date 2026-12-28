@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,7 @@ var catalog = map[string]string{
 }
 
 type device struct {
+	window       int64
 	ownerSession string
 	selection    string
 	pair         string
@@ -83,7 +85,15 @@ func connect(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	selection := r.Header.Get("X-Zafiro-Selection")
-	if scopedTools(tools) && !selectionID.MatchString(selection) || !scopedTools(tools) && selection != "" {
+	var window int64
+	if h := r.Header.Get("X-Zafiro-Window"); h != "" {
+		window, err = strconv.ParseInt(h, 10, 64)
+		if err != nil || window < 5 || window > 300 || !selectionID.MatchString(selection) || r.Header.Get("X-Zafiro-Owner") == "" {
+			http.Error(w, "invalid window", 400)
+			return
+		}
+	}
+	if window == 0 && (scopedTools(tools) && !selectionID.MatchString(selection) || !scopedTools(tools) && selection != "") {
 		http.Error(w, "invalid selection", 400)
 		return
 	}
@@ -92,7 +102,7 @@ func connect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid owner session", 400)
 		return
 	}
-	d := &device{ownerSession: owner, selection: selection, tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
+	d := &device{window: window, ownerSession: owner, selection: selection, tools: tools, pair: digest(token), replies: make(chan status, 1), done: make(chan struct{})}
 	up := websocket.Upgrader{HandshakeTimeout: 5 * time.Second}
 	c, err := up.Upgrade(w, r, nil)
 	if err != nil {
@@ -111,7 +121,7 @@ func connect(w http.ResponseWriter, r *http.Request) {
 	if invalidatePrevious(id, d) != nil {
 		return
 	}
-	caps, _ := json.Marshal(fields{"Pair": d.pair, "Tools": d.tools})
+	caps, _ := json.Marshal(fields{"Pair": d.pair, "Tools": d.tools, "Window": d.window})
 	if err := os.WriteFile(filepath.Join(stateDir, "caps-"+id), caps, 0600); err != nil {
 		return
 	}
@@ -136,7 +146,16 @@ func connect(w http.ResponseWriter, r *http.Request) {
 	log.Print(id, " registered")
 	for {
 		var s status
-		if c.ReadJSON(&s) != nil || !d.waiting.Swap(false) {
+		if readErr := c.ReadJSON(&s); readErr != nil {
+			if d.window > 0 && websocket.IsCloseError(readErr, 4001) {
+				d.ready.Store(false)
+				if err := invalidatePrevious(id, &device{pair: d.pair, window: d.window}); err != nil {
+					log.Printf("disconnect cleanup failed for %s", id)
+				}
+			}
+			return
+		}
+		if !d.waiting.Swap(false) {
 			return
 		}
 		reset()
@@ -153,7 +172,7 @@ func (d *device) query(tool string, args fields, g grant) (status, error) {
 	defer d.mu.Unlock()
 	guard.Lock()
 	current := grants[g.ID]
-	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || (scopedTools(current.Tools) && current.Selection != d.selection) || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
+	if !d.ready.Load() || current.phase() != "active" || current.Pair != d.pair || ((d.window > 0 || scopedTools(current.Tools)) && current.Selection != d.selection) || !slices.Contains(current.Tools, tool) || !slices.Contains(d.tools, tool) {
 		guard.Unlock()
 		return status{}, fmt.Errorf("not authorized")
 	}
@@ -240,11 +259,35 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 	case "tools/call":
 		name := req.Params.Name
 		if !validInput(name, req.Params.Arguments) || !slices.Contains(d.tools, name) || !slices.Contains(g.Tools, name) {
+			if catalog[name] != "" {
+				recordUse(g, name, "", "denied")
+			}
 			response["error"] = fields{"code": -32602, "message": "Tool or arguments not allowed"}
 			break
 		}
 		s, err := d.query(name, req.Params.Arguments, g)
-		log.Printf("call grant=%s agent=%s device=%s tool=%s ok=%t", g.ID, g.Agent, id, name, err == nil)
+		op := ""
+		if name == "screens" || name == "screen_operation" {
+			op, _ = req.Params.Arguments["operation"].(string)
+		}
+		outcome := "ok"
+		if err != nil {
+			outcome = "failed"
+		} else if controls[name] != "" {
+			var reply struct {
+				IsError bool     `json:"isError"`
+				Content []fields `json:"content"`
+			}
+			if json.Unmarshal(s.Control, &reply) != nil || reply.IsError || len(reply.Content) == 0 {
+				outcome = "failed"
+			}
+		} else if string(s.Selected) == "null" {
+			outcome = "failed"
+		}
+		if !recordUse(g, name, op, outcome) {
+			http.Error(w, "audit unavailable", 503)
+			return
+		}
 		if _, valid := authorized(bearer(r), id); !valid {
 			http.Error(w, "revoked", 403)
 			return
@@ -252,10 +295,6 @@ func mcp(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			response["error"] = fields{"code": -32000, "message": "Device offline"}
 			break
-		}
-		if (controls[name] != "" || strings.HasPrefix(name, memoryPrefix) && string(s.Selected) != "null") && !recordUse(g, name) {
-			http.Error(w, "authorization or audit unavailable", 503)
-			return
 		}
 		if controls[name] != "" {
 			var out struct {

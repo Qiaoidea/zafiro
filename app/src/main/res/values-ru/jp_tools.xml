@@ -1,5 +1,6 @@
 <resources>
-    <string name="jp_session_warning">После одобрения доступ к телефону или приложениям до отключения JP.</string>
+    <string name="jp_remember">Выбор сохраняется. После одобрения возможен доступ к экрану и приложениям.</string>
+    <string name="jp_change">JP отключится, выбор сохранится. Подключитесь и получите одобрение заново.</string>
     <string name="jp_owner_title">Доступ к устройству</string>
     <string name="jp_owner_off">Сначала подключитесь к JP.</string>
     <string name="jp_owner_refresh">Обновить</string>
@@ -13,4 +14,14 @@
     <string name="jp_owner_lock">Настройте блокировку или обратитесь к администратору.</string>
     <string name="jp_owner_done">Обновлено</string>
     <string name="jp_owner_error">Статус изменился или ошибка связи. Обновите.</string>
+    <string name="jp_retrying">Ожидание повтора</string>
+    <string name="jp_now">Подключиться</string>
+    <string name="jp_window">Интервал и окно восстановления (5–300 с). После ручного отключения не восстанавливать.</string>
+    <string name="jp_filter">Фильтр по агенту</string>
+    <string name="jp_approved">Ожидает получения</string>
+    <string name="jp_denied">Отказано</string>
+    <string name="jp_revoked">Отозвано</string>
+    <string name="jp_expired">Истекло</string>
+    <string name="jp_origin">Одобрил %1$s · Изменил %2$s</string>
+    <string name="jp_history">Вызовы (%1$d)</string>
 </resources>
