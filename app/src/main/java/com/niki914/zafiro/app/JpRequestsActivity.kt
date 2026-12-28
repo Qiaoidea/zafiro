@@ -23,7 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewModelScope
-import com.niki914.uikit.base.BaseTheme
+import com.niki914.zafiro.app.ui.ZafiroAppTheme
 import com.niki914.uikit.button.ZafiroButton
 import com.niki914.zafiro.repo.GatewayState
 import com.niki914.zafiro.repo.McpGatewayRegistrar
@@ -34,8 +34,6 @@ import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
-import com.niki914.uikit.infra.component.SettingToggleItem
-import com.niki914.uikit.infra.component.SettingsConnectedGroup
 import com.niki914.uikit.infra.component.settings.item.SettingCardItem
 import com.niki914.uikit.infra.component.settings.item.SettingExpandableSlot
 import com.niki914.uikit.infra.component.settings.item.SettingTrailingSlot
@@ -78,12 +76,6 @@ internal class JpRequestsModel : ViewModel() {
         if (value.length > 3 || value.any { !it.isDigit() }) return
         seconds = value
         value.toIntOrNull()?.takeIf { it in 5..300 }?.let { McpGatewayRegistrar.windowSeconds = it }
-    }
-
-    fun register(enabled: Boolean) {
-        notice = 0
-        inbox = null
-        McpGatewayRegistrar.toggle(enabled, "")
     }
 
     fun load(row: JpGrant? = null, action: String? = null) {
@@ -155,9 +147,8 @@ class JpRequestsActivity : ComponentActivity() {
             }
         }
         setContent {
-            BaseTheme {
+            ZafiroAppTheme {
                 val state by McpGatewayRegistrar.status.collectAsState()
-                val tools by McpGatewayRegistrar.controls.collectAsState()
                 val inbox = model.inbox
                 var agent by rememberSaveable { mutableStateOf("") }
                 val rows = remember(inbox, agent) {
@@ -179,21 +170,6 @@ class JpRequestsActivity : ComponentActivity() {
                                 }
                             }
                             Text(stringResource(R.string.jp_owner_title), style = MaterialTheme.typography.headlineMedium)
-                        }
-                        item {
-                            SettingsConnectedGroup(title = stringResource(R.string.mcp_gateway_title)) {
-                                item { shape, standalone, _ ->
-                                    SettingToggleItem(
-                                        title = stringResource(R.string.mcp_gateway_toggle),
-                                        description = tools.joinToString().ifBlank { null },
-                                        checked = !editable,
-                                        onCheckedChange = model::register,
-                                        enabled = state != GatewayState.Disconnecting &&
-                                            (!editable || model.seconds.toIntOrNull() in 5..300),
-                                        shape = shape, isStandaloneCard = standalone,
-                                    )
-                                }
-                            }
                         }
                         if (state != GatewayState.On) {
                             item {

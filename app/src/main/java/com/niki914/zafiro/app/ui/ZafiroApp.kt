@@ -318,16 +318,8 @@ fun ZafiroApp(
         }
     }
 
-    val seedColor = themePrefs.seedColor?.let { Color(it) }
-
     Box(modifier = Modifier.fillMaxSize()) {
-        BaseTheme(
-            darkTheme = isDarkTheme,
-            dynamicColor = themePrefs.seedColor == null,
-            seedColor = seedColor,
-            themeStyle = themePrefs.themeStyle,
-            uiStyleLookup = ThemeController.uiStyleLookup(),
-        ) {
+        ZafiroAppTheme(isDarkTheme) {
             val plateIsLiquid = resolvedUiStyle(UiStylePart.TopBarPlate) == ThemeStyle.LiquidGlass
             val shouldFadeRightButton = plateIsLiquid && isChromeMenuOpen
             val rightButtonAlpha by animateFloatAsState(
@@ -571,5 +563,21 @@ private fun ActionBarVectorIcon(
         contentDescription = contentDescription,
         modifier = modifier.size(size),
         colorFilter = ColorFilter.tint(tint),
+    )
+}
+
+@Composable
+internal fun ZafiroAppTheme(
+    darkTheme: Boolean = ThemeController.prefs.resolveDarkTheme(isSystemInDarkTheme()),
+    content: @Composable () -> Unit,
+) {
+    val prefs = ThemeController.prefs
+    BaseTheme(
+        darkTheme = darkTheme,
+        dynamicColor = prefs.seedColor == null,
+        seedColor = prefs.seedColor?.let { Color(it) },
+        themeStyle = prefs.themeStyle,
+        uiStyleLookup = ThemeController.uiStyleLookup(),
+        content = content,
     )
 }
