@@ -23,5 +23,6 @@
     <string name="jp_revoked">لغو شده</string>
     <string name="jp_expired">منقضی</string>
     <string name="jp_origin">تأیید %1$s · تغییر %2$s</string>
+    <string name="jp_grants">سابقه دسترسی</string>
     <string name="jp_history">فراخوانی (%1$d)</string>
 </resources>

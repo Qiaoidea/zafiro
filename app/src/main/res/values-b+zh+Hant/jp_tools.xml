@@ -23,5 +23,6 @@
     <string name="jp_revoked">已撤銷</string>
     <string name="jp_expired">已過期</string>
     <string name="jp_origin">批准來源 %1$s · 最近變更 %2$s</string>
+    <string name="jp_grants">授權記錄</string>
     <string name="jp_history">最近呼叫（%1$d）</string>
 </resources>

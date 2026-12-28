@@ -23,5 +23,6 @@
     <string name="jp_revoked">Отозвано</string>
     <string name="jp_expired">Истекло</string>
     <string name="jp_origin">Одобрил %1$s · Изменил %2$s</string>
+    <string name="jp_grants">История доступа</string>
     <string name="jp_history">Вызовы (%1$d)</string>
 </resources>

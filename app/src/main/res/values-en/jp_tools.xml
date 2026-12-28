@@ -23,5 +23,6 @@
     <string name="jp_revoked">Revoked</string>
     <string name="jp_expired">Expired</string>
     <string name="jp_origin">Approved by %1$s · Last change %2$s</string>
+    <string name="jp_grants">Access history</string>
     <string name="jp_history">Recent calls (%1$d)</string>
 </resources>

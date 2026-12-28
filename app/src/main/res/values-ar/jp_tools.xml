@@ -23,5 +23,6 @@
     <string name="jp_revoked">ملغى</string>
     <string name="jp_expired">منتهي</string>
     <string name="jp_origin">الموافقة %1$s · التغيير %2$s</string>
+    <string name="jp_grants">سجل الوصول</string>
     <string name="jp_history">الطلبات (%1$d)</string>
 </resources>

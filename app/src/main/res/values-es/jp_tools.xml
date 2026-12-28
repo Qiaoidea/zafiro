@@ -23,5 +23,6 @@
     <string name="jp_revoked">Revocado</string>
     <string name="jp_expired">Caducado</string>
     <string name="jp_origin">Aprobado por %1$s · Cambio %2$s</string>
+    <string name="jp_grants">Historial de acceso</string>
     <string name="jp_history">Llamadas (%1$d)</string>
 </resources>

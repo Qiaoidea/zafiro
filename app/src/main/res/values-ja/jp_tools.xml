@@ -23,5 +23,6 @@
     <string name="jp_revoked">取消済み</string>
     <string name="jp_expired">期限切れ</string>
     <string name="jp_origin">承認 %1$s · 変更 %2$s</string>
+    <string name="jp_grants">承認履歴</string>
     <string name="jp_history">最近の呼び出し（%1$d）</string>
 </resources>
