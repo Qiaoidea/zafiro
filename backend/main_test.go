@@ -43,6 +43,7 @@ func TestExpiredApprovalShowsLogin(t *testing.T) {
 
 // 保护：回执不能调用设备，授权不得跨设备、工具或配对周期复用。
 func TestApproval(t *testing.T) {
+	grants = map[string]grant{}
 	t.Chdir(t.TempDir())
 	for _, dir := range []string{"devices", stateDir} {
 		if err := os.Mkdir(dir, 0700); err != nil {
@@ -98,7 +99,9 @@ func TestApproval(t *testing.T) {
 	post := func(path, body, key string, want int) string {
 		t.Helper()
 		r := httptest.NewRequest("POST", path, strings.NewReader(body))
-		r.Header.Set("Authorization", "Bearer "+key)
+		if key != "" {
+			r.Header.Set("Authorization", "Bearer "+key)
+		}
 		if path == "/devices/" {
 			r.Header.Set("Origin", "https://device.qiaoidea.site")
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -118,6 +121,33 @@ func TestApproval(t *testing.T) {
 		}
 		return v[k].(string)
 	}
+	// Reapplying only reads the original grant, even across claim and reload.
+	retryBody := `{"agent":"same","device":"test","purpose":"repeat","tools":["device_status","identify_device"]}`
+	originalRequest := post("/access", retryBody, "", 201)
+	rid, proof := field(originalRequest, "id"), field(originalRequest, "receipt")
+	checkRetry := func(key, state string) {
+		t.Helper()
+		before := grants[rid]
+		result := post("/access", strings.Replace(retryBody, `"device_status","identify_device"`, `"identify_device","device_status"`, 1), key, 200)
+		if field(result, "id") != rid || field(result, "state") != state || strings.Contains(result, key) || grants[rid].Until != before.Until || len(grants) != 1 {
+			t.Fatal("retry changed grant")
+		}
+	}
+	checkRetry(proof, "pending")
+	post("/access", retryBody, randomKey(), 401)
+	for _, changed := range []string{strings.Replace(retryBody, "same", "other", 1), strings.Replace(retryBody, "repeat", "other", 1), strings.Replace(retryBody, `"device_status",`, "", 1)} {
+		post("/access", changed, proof, 409)
+	}
+	post("/devices/", "action=approve&request="+rid, "", 303)
+	checkRetry(proof, "approved")
+	activeKey := field(post("/access/"+rid+"/claim", "", proof, 200), "token")
+	post("/access", retryBody, proof, 401)
+	if err := loadGrants(); err != nil {
+		t.Fatal(err)
+	}
+	checkRetry(activeKey, "active")
+	post("/devices/", "action=withdraw&request="+rid, "", 303)
+	post("/access", retryBody, activeKey, 401)
 	// A search-only grant cannot fetch bodies, accept extra keys or follow a new selection.
 	app := post("/access", `{"agent":"tester","device":"test","purpose":"sample","tools":["breeno_memory_search"]}`, "", 201)
 	id := field(app, "id")

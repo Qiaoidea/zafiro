@@ -172,6 +172,9 @@ func TestDeviceGrantContinuity(t *testing.T) {
 	api := func(method, path, body string, code int) string {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header = h.Clone()
+		if path == "/access" {
+			r.Header = make(http.Header)
+		}
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
 		if w.Code != code {

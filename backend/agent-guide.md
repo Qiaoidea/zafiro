@@ -2,23 +2,54 @@
 
 先向管理员确认目标 ID 和设备已声明的工具。无需管理员密码或配对凭据。以下命令使用 Bash、curl 和 jq，请关闭命令跟踪，避免将密钥写入日志。
 
-## 1. 提交最小权限申请
+## 1. 申请或复用编号
+
+同一 Agent 对同一设备、用途和工具集合，优先沿用申请编号。工具顺序可变。首次 POST /access 不带凭据，返回 201。再次提交相同内容时，用 Authorization Bearer 传原回执（待审批或已批准）或原令牌（已领取），返回 200 和原编号、状态、截止时间，不重复下发密钥，不延长有效期。仅凭同名无法认领已有申请。
+
+下面的 Bash 示例请在独立终端执行。每个 Agent 使用独立的私有目录，每个申请保存一份文件，同一份文件请串行使用。生产环境优先用 Agent 密钥存储。
 
 ```bash
+set -euo pipefail
+umask 077
 base=https://device.qiaoidea.site
-request=$(curl -fsS "$base/access" -H 'Content-Type: application/json' \
-  -d '{"agent":"codex","device":"pixel9","purpose":"检查设备是否在线","tools":["device_status"]}')
+dir="$HOME/.local/state/zafiro/codex"
+mkdir -p "$dir"
+cache="$dir/pixel9-status.json"
+body='{"agent":"codex","device":"pixel9","purpose":"检查设备是否在线","tools":["device_status"]}'
+save_access() {
+  local tmp
+  tmp=$(mktemp "$cache.XXXXXX")
+  printf '%s\n' "$1" >"$tmp"
+  mv "$tmp" "$cache"
+}
+if [[ -f "$cache" ]]; then
+  proof=$(jq -er '.token // .receipt' "$cache")
+  request=$(printf 'Authorization: Bearer %s\n' "$proof" |
+    curl -fsS "$base/access" -H @- -H 'Content-Type: application/json' -d "$body")
+else
+  request=$(curl -fsS "$base/access" -H 'Content-Type: application/json' -d "$body")
+  save_access "$request"
+fi
 id=$(jq -er .id <<<"$request")
-receipt=$(jq -er .receipt <<<"$request")
-echo "$id"
+jq '{id,state,expires}' <<<"$request"
 ```
 
-向管理员提供申请编号，在[管理页](https://device.qiaoidea.site/devices/#agents)核对后批准。只分享编号，保留当前终端。申请 24 小时后过期。若需让设备显示固定提示，申请时在 tools 中加入 identify_device。终端示例仅支持该工具。
+向管理员提供申请编号，在[管理页](https://device.qiaoidea.site/devices/#agents)核对后批准。只分享编号。待审批申请 24 小时后过期。网络超时、设备离线或 429 时保留缓存，稍后重试。409 时检查设备是否在线和申请范围是否一致。401 或 403 时核对原凭据及授权状态，拒绝或撤销后不要自动重申。确需新授权时使用新文件名重新申请，禁止以空凭据自动回退。首次响应丢失且没有回执时，先请管理员核对并处理旧申请。
 
-## 2. 领取令牌
+## 2. 领取或沿用令牌
 
 ```bash
-grant=$(curl -fsS -X POST "$base/access/$id/claim" -H "Authorization: Bearer $receipt")
+if [[ $(jq -r .state <<<"$request") == active ]]; then
+  grant=$(cat "$cache")
+else
+  receipt=$(jq -er .receipt "$cache")
+  grant=$(printf 'Authorization: Bearer %s\n' "$receipt" |
+    curl -fsS -X POST "$base/access/$id/claim" -H @-)
+  if jq -e '.token' <<<"$grant" >/dev/null; then
+    grant=$(jq --arg id "$id" '. + {id:$id}' <<<"$grant")
+    save_access "$grant"
+  fi
+fi
 jq '{state,url,tools,expires}' <<<"$grant"
 ```
 

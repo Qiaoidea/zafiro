@@ -216,6 +216,33 @@ func applyAccess(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "device has not advertised these tools", 409)
 		return
 	}
+	// A display name is not an identity. A retry must prove ownership and
+	// must never silently fall through to creating a second application.
+	if len(r.Header.Values("Authorization")) != 0 {
+		key := bearer(r)
+		slices.Sort(in.Tools)
+		for _, g := range grants {
+			if !match(g.Receipt, key) && !match(g.Token, key) {
+				continue
+			}
+			phase := g.phase()
+			if phase != "pending" && phase != "approved" && phase != "active" {
+				jsonOut(w, 403, fields{"state": phase})
+				return
+			}
+			tools := slices.Clone(g.Tools)
+			slices.Sort(tools)
+			if g.Agent != in.Agent || g.Device != in.Device || strings.TrimSpace(g.Purpose) != strings.TrimSpace(in.Purpose) ||
+				!slices.Equal(tools, in.Tools) || g.Selection != scopeFor(in.Device, in.Tools) {
+				http.Error(w, "application changed", 409)
+				return
+			}
+			jsonOut(w, 200, fields{"id": g.ID, "state": phase, "expires": g.Until})
+			return
+		}
+		http.Error(w, "invalid application credential", 401)
+		return
+	}
 	pending := 0
 	for _, v := range grants {
 		if v.Device == in.Device && v.phase() == "pending" {
