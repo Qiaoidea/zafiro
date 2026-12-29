@@ -25,4 +25,8 @@
     <string name="jp_origin">承認 %1$s · 変更 %2$s</string>
     <string name="jp_grants">承認履歴</string>
     <string name="jp_history">最近の呼び出し（%1$d）</string>
+    <string name="jp_connected">JP 接続済み</string>
+    <string name="jp_network_lost">前回 · ネットワーク切断</string>
+    <string name="jp_peer_closed">前回 · 相手側が切断</string>
+    <string name="jp_overlay_hint">権限があれば接続中はフローティングボールを表示します。ColorOS で切断が続く場合はバックグラウンド動作を許可してください。</string>
 </resources>

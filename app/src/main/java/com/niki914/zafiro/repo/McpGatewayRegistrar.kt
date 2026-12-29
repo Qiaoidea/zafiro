@@ -1,6 +1,8 @@
 package com.niki914.zafiro.repo
 
 import android.os.SystemClock
+import android.net.ConnectivityManager
+import android.net.Network
 import android.content.Context
 import android.content.SharedPreferences
 import com.niki914.xposed.api.util.LockState
@@ -62,6 +64,14 @@ internal object McpGatewayRegistrar {
             require(value in 5..300)
             preferences.edit().putInt("seconds", value).apply()
         }
+
+    fun needsBall(enabled: Boolean, state: GatewayState) = enabled ||
+        state == GatewayState.Connecting || state == GatewayState.On || state == GatewayState.Retrying
+
+    private val retrySeconds = MutableStateFlow(0)
+    val countdown = retrySeconds.asStateFlow()
+    private val lastFailure = MutableStateFlow(0)
+    val failure = lastFailure.asStateFlow()
 
     fun retry() {
         if (state.value == GatewayState.Retrying) wake.trySend(Unit)
@@ -143,6 +153,7 @@ internal object McpGatewayRegistrar {
             if (state.compareAndSet(before, GatewayState.Connecting)) {
                 stop.tryReceive()
                 wake.tryReceive()
+                lastFailure.value = 0
                 scope.launch { maintain(pairing.trim()) }
             }
         }
@@ -159,9 +170,18 @@ internal object McpGatewayRegistrar {
         val seconds = windowSeconds
         var connected = false
         var firstRetry = true
+        val network = XRepo.context().getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = retry()
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                if (!blocked) retry()
+            }
+        }
+        val watching = runCatching { network?.registerDefaultNetworkCallback(callback) }.isSuccess
         try {
             while (currentCoroutineContext().isActive && state.value != GatewayState.Disconnecting) {
                 if (epoch != BreenoSelection.scope()) break
+                val lastAttempt = SystemClock.elapsedRealtime()
                 runSession(if (connected) "" else input, session, epoch, seconds)
                 if (state.value == GatewayState.On) {
                     connected = true
@@ -171,11 +191,25 @@ internal object McpGatewayRegistrar {
                 if (!state.compareAndSet(GatewayState.On, GatewayState.Retrying) &&
                     !state.compareAndSet(GatewayState.Connecting, GatewayState.Retrying)) break
                 // One prompt retry keeps a recent grant inside its window after a short drop.
-                withTimeoutOrNull(if (firstRetry) 1000L else seconds * 1000L) { wake.receive() }
+                val deadline = SystemClock.elapsedRealtime() + if (firstRetry) 1000L else seconds * 1000L
+                while (state.value == GatewayState.Retrying) {
+                    val left = deadline - SystemClock.elapsedRealtime()
+                    if (left <= 0) break
+                    retrySeconds.value = ((left + 999) / 1000).toInt()
+                    if (withTimeoutOrNull(minOf(left, 1000L)) { wake.receive() } != null) {
+                        val cooldown = 1000L - (SystemClock.elapsedRealtime() - lastAttempt)
+                        if (cooldown > 0) kotlinx.coroutines.delay(cooldown)
+                        wake.tryReceive()
+                        break
+                    }
+                }
+                retrySeconds.value = 0
                 firstRetry = false
                 if (!state.compareAndSet(GatewayState.Retrying, GatewayState.Connecting)) break
             }
         } finally {
+            if (watching) runCatching { network?.unregisterNetworkCallback(callback) }
+            retrySeconds.value = 0
             state.update { if (it == GatewayState.Disconnecting) GatewayState.Off else GatewayState.Failed }
         }
     }
@@ -221,14 +255,14 @@ internal object McpGatewayRegistrar {
                     if (!events.trySend(text).isSuccess) webSocket.cancel()
                 }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    events.close()
+                    events.close(if (response != null) java.net.ProtocolException() else t)
                 }
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                     webSocket.close(code, null)
                     events.close()
                 }
             })
-            check(withTimeoutOrNull(18000) { events.receiveCatching().getOrNull() } == "registered")
+            check(withTimeoutOrNull(18000) { events.receive() } == "registered")
             if (input.isNotBlank()) {
                 val output = file.startWrite()
                 try {
@@ -264,7 +298,7 @@ internal object McpGatewayRegistrar {
             while (state.value == GatewayState.On) {
                 val message = select<String?> {
                     stop.onReceive { null }
-                    events.onReceiveCatching { it.getOrNull() }
+                    events.onReceiveCatching { it.getOrThrow() }
                 } ?: break
                 if (state.value == GatewayState.On && permissions.isNotEmpty() &&
                     message.startsWith("{") && message.length <= 32768) {
@@ -297,7 +331,14 @@ internal object McpGatewayRegistrar {
                     }.toString())
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (state.value != GatewayState.Disconnecting) lastFailure.value = when (e) {
+                is java.net.ProtocolException, is javax.net.ssl.SSLException -> R.string.mcp_gateway_failed
+                is java.io.IOException -> R.string.jp_network_lost
+                is kotlinx.coroutines.channels.ClosedReceiveChannelException -> R.string.jp_peer_closed
+                else -> R.string.mcp_gateway_failed
+            }
             // Never log a URL, pairing credential or server-provided error.
         } finally {
             ownerRequest = null

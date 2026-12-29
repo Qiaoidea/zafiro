@@ -124,6 +124,7 @@ class JpRequestsActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        McpGatewayRegistrar.retry()
         McpGatewayRegistrar.managingAccess = true
     }
 
@@ -170,6 +171,14 @@ class JpRequestsActivity : ComponentActivity() {
                                 }
                             }
                             Text(stringResource(R.string.jp_owner_title), style = MaterialTheme.typography.headlineMedium)
+                        }
+                        item {
+                            val seconds by McpGatewayRegistrar.countdown.collectAsState()
+                            val reason by McpGatewayRegistrar.failure.collectAsState()
+                            if (state == GatewayState.On) Text(stringResource(R.string.jp_connected))
+                            if (reason != 0 && state != GatewayState.Off && state != GatewayState.Disconnecting) Text(stringResource(reason))
+                            if (state == GatewayState.Retrying && seconds > 0) Text(android.text.format.DateUtils.formatElapsedTime(seconds.toLong()))
+                            Text(stringResource(R.string.jp_overlay_hint), style = MaterialTheme.typography.bodySmall)
                         }
                         if (state != GatewayState.On) {
                             item {

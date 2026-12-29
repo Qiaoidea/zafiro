@@ -212,7 +212,13 @@ func TestDeviceGrantContinuity(t *testing.T) {
 		t.Fatal("missing device audit")
 	}
 	closeSocket(c, false)
+	if got := api("POST", "/access", `{"agent":"fixture","purpose":"local","device":"resume","tools":["device_status"]}`, 409); strings.TrimSpace(got) != offlineIssue {
+		t.Fatal(got)
+	}
 	next := connect()
+	if got := api("POST", "/access", `{"agent":"fixture","purpose":"local","device":"resume","tools":["screenshot"]}`, 409); strings.TrimSpace(got) != "device has not advertised these tools" {
+		t.Fatal(got)
+	}
 	if _, ok := authorized(auth.Token, "resume"); !ok {
 		t.Fatal("recent grant lost")
 	}
@@ -220,5 +226,17 @@ func TestDeviceGrantContinuity(t *testing.T) {
 	closeSocket(next, true)
 	if _, ok := authorized(auth.Token, "resume"); ok {
 		t.Fatal("manual stop did not revoke")
+	}
+}
+
+func TestRegistrationTransitions(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if supportIssue("newphone", []string{"device_status"}) != offlineIssue {
+		t.Fatal("missing capabilities for offline device")
+	}
+	devices.Store("newphone", &device{})
+	defer devices.Delete("newphone")
+	if supportIssue("newphone", []string{"device_status"}) != "device registering" {
+		t.Fatal("registration in progress")
 	}
 }

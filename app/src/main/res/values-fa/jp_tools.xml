@@ -25,4 +25,8 @@
     <string name="jp_origin">تأیید %1$s · تغییر %2$s</string>
     <string name="jp_grants">سابقه دسترسی</string>
     <string name="jp_history">فراخوانی (%1$d)</string>
+    <string name="jp_connected">JP متصل است</string>
+    <string name="jp_network_lost">آخرین خطا · قطع شبکه</string>
+    <string name="jp_peer_closed">آخرین خطا · قطع اتصال توسط سرور</string>
+    <string name="jp_overlay_hint">با مجوز نمایش شناور، دکمه شناور فعال است. در صورت قطع مکرر در ColorOS فعالیت پس‌زمینه را مجاز کنید.</string>
 </resources>

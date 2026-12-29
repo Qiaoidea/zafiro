@@ -23,6 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.niki914.zafiro.repo.McpGatewayRegistrar
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -108,9 +111,13 @@ internal object AppStartup {
     }
 
     private fun observeFloatingBall(application: Application) = launchFeatureFlagObserver(
-        enabledFlow = XRepo.floatingBallEnabledSetting,
+        enabledFlow = combine(XRepo.floatingBallEnabledSetting, McpGatewayRegistrar.status) { enabled, state ->
+            McpGatewayRegistrar.needsBall(enabled, state)
+        }.distinctUntilChanged(),
         permission = Permission.OVERLAY,
-        onPermissionMissing = { XRepo.setFloatingBallEnabled(false) },
+        onPermissionMissing = {
+            if (XRepo.floatingBallEnabledSetting.value) XRepo.setFloatingBallEnabled(false)
+        },
     ) { enabled ->
         if (enabled) FloatingBallOverlayManager.show(application)
         else FloatingBallOverlayManager.dismiss()

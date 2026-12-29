@@ -25,4 +25,8 @@
     <string name="jp_origin">Одобрил %1$s · Изменил %2$s</string>
     <string name="jp_grants">История доступа</string>
     <string name="jp_history">Вызовы (%1$d)</string>
+    <string name="jp_connected">JP подключён</string>
+    <string name="jp_network_lost">Последний сбой · Обрыв сети</string>
+    <string name="jp_peer_closed">Последний сбой · Сервер закрыл соединение</string>
+    <string name="jp_overlay_hint">При наличии разрешения JP показывает плавающую кнопку. При обрывах на ColorOS разрешите фоновую работу.</string>
 </resources>

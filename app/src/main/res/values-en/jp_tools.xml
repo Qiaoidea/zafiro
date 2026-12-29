@@ -25,4 +25,8 @@
     <string name="jp_origin">Approved by %1$s · Last change %2$s</string>
     <string name="jp_grants">Access history</string>
     <string name="jp_history">Recent calls (%1$d)</string>
+    <string name="jp_connected">JP connected</string>
+    <string name="jp_network_lost">Last issue · Network interrupted</string>
+    <string name="jp_peer_closed">Last issue · Peer closed the connection</string>
+    <string name="jp_overlay_hint">JP uses the floating ball when overlay access is granted. For recurring ColorOS disconnects, allow background activity in app battery settings.</string>
 </resources>

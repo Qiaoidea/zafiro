@@ -25,4 +25,8 @@
     <string name="jp_origin">批准来源 %1$s · 最近变更 %2$s</string>
     <string name="jp_grants">授权记录</string>
     <string name="jp_history">最近调用（%1$d）</string>
+    <string name="jp_connected">JP 已连接</string>
+    <string name="jp_network_lost">上次异常 · 网络连接中断</string>
+    <string name="jp_peer_closed">上次异常 · 对端关闭连接</string>
+    <string name="jp_overlay_hint">注册期间如已授予悬浮窗权限，将显示现有悬浮球。ColorOS 频繁断开时，请在应用耗电管理中允许后台活动。</string>
 </resources>

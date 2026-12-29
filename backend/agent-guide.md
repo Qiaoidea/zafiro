@@ -34,7 +34,7 @@ id=$(jq -er .id <<<"$request")
 jq '{id,state,expires}' <<<"$request"
 ```
 
-向管理员提供申请编号，在[管理页](https://device.qiaoidea.site/devices/#agents)核对后批准。只分享编号。待审批申请 24 小时后过期。网络超时、设备离线或 429 时保留缓存，稍后重试。409 时检查设备是否在线和申请范围是否一致。401 或 403 时核对原凭据及授权状态，拒绝或撤销后不要自动重申。确需新授权时使用新文件名重新申请，禁止以空凭据自动回退。首次响应丢失且没有回执时，先请管理员核对并处理旧申请。
+向管理员提供申请编号，在[管理页](https://device.qiaoidea.site/devices/#agents)核对后批准。只分享编号。待审批申请 24 小时后过期。网络超时、设备离线或 429 时保留缓存，稍后重试。409 时按正文处理。`device registering` 表示注册中，`device offline` 表示设备离线，请保留原编号并等待重连。`device has not advertised these tools` 表示工具未开放。`device scope unavailable` 或 `application changed` 表示当前范围不可用或申请内容已变化。401 或 403 时核对原凭据及授权状态，拒绝或撤销后不要自动重申。确需新授权时使用新文件名重新申请，禁止以空凭据自动回退。首次响应丢失且没有回执时，先请管理员核对并处理旧申请。
 
 ## 2. 领取或沿用令牌
 

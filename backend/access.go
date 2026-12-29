@@ -212,8 +212,8 @@ func applyAccess(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown device", 404)
 		return
 	}
-	if !supported(in.Device, in.Tools) {
-		http.Error(w, "device has not advertised these tools", 409)
+	if issue := supportIssue(in.Device, in.Tools); issue != "" {
+		http.Error(w, issue, http.StatusConflict)
 		return
 	}
 	// A display name is not an identity. A retry must prove ownership and
@@ -305,7 +305,10 @@ func (g grant) ApprovalBlock() string {
 	if (g.Selection != "" || scopedTools(g.Tools)) && scopeFor(g.Device, g.Tools) == "" {
 		return "设备离线，请核对注册状态，重连后刷新并检查是否需要重新申请。"
 	}
-	if !supported(g.Device, g.Tools) {
+	if issue := supportIssue(g.Device, g.Tools); issue != "" {
+		if issue == offlineIssue {
+			return "设备离线，请先重新连接 JP。"
+		}
 		return "本次注册未提供所申请的工具，请检查手机共享设置。"
 	}
 	return ""
@@ -363,22 +366,32 @@ func available(id string) []string {
 	}
 	return nil
 }
-func supported(id string, tools []string) bool {
-	if _, ok := devices.Load(id); !ok {
+
+const offlineIssue = "device offline"
+
+func supportIssue(id string, tools []string) string {
+	if d, ok := devices.Load(id); ok {
+		if !d.(*device).ready.Load() {
+			return "device registering"
+		}
+	} else {
 		var known struct{ Window int64 }
 		raw, _ := os.ReadFile(filepath.Join(stateDir, "caps-"+id))
-		if json.Unmarshal(raw, &known) == nil && known.Window > 0 {
-			return false
+		if json.Unmarshal(raw, &known) != nil || known.Window > 0 {
+			return offlineIssue
 		}
-	}
-	if scopedTools(tools) && scopeFor(id, tools) == "" {
-		return false
 	}
 	caps := available(id)
 	for _, t := range tools {
 		if !slices.Contains(caps, t) {
-			return false
+			return "device has not advertised these tools"
 		}
 	}
-	return true
+	if scopedTools(tools) && scopeFor(id, tools) == "" {
+		if _, online := devices.Load(id); !online {
+			return offlineIssue
+		}
+		return "device scope unavailable"
+	}
+	return ""
 }

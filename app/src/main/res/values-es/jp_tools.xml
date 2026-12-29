@@ -25,4 +25,8 @@
     <string name="jp_origin">Aprobado por %1$s · Cambio %2$s</string>
     <string name="jp_grants">Historial de acceso</string>
     <string name="jp_history">Llamadas (%1$d)</string>
+    <string name="jp_connected">JP conectado</string>
+    <string name="jp_network_lost">Último fallo · Red interrumpida</string>
+    <string name="jp_peer_closed">Último fallo · Conexión cerrada por el servidor</string>
+    <string name="jp_overlay_hint">JP muestra la bola flotante si tiene permiso. Si ColorOS corta la conexión, permite la actividad en segundo plano.</string>
 </resources>

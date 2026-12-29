@@ -25,4 +25,8 @@
     <string name="jp_origin">الموافقة %1$s · التغيير %2$s</string>
     <string name="jp_grants">سجل الوصول</string>
     <string name="jp_history">الطلبات (%1$d)</string>
+    <string name="jp_connected">تم الاتصال بـ JP</string>
+    <string name="jp_network_lost">آخر خطأ · انقطاع الشبكة</string>
+    <string name="jp_peer_closed">آخر خطأ · أغلق الخادم الاتصال</string>
+    <string name="jp_overlay_hint">تظهر الكرة العائمة عند توفر الإذن. في حال تكرر الانقطاع على ColorOS اسمح بالنشاط في الخلفية.</string>
 </resources>

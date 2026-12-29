@@ -92,6 +92,8 @@ object FloatingBallOverlayManager {
 
     private class FloatingBallApprover : Approver {
         override suspend fun decide(request: ApprovalRequest): ApprovalDecision {
+            // A temporary JP indicator must not opt the user into approval prompts.
+            if (!XRepo.floatingBallEnabledSetting.value) return ApprovalDecision.Abstain
             return suspendCancellableCoroutine { cont ->
                 mainHandler.post {
                     activeApprovalCont = cont
